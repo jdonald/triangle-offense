@@ -1,6 +1,6 @@
 // Offline support: cache the whole game on first visit, serve it from cache after that,
 // and refresh the cache in the background so updates arrive on the next launch.
-const CACHE = 'triangle-offense-v3';
+const CACHE = 'triangle-offense-v4';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   'fonts/press-start-2p.woff2', 'fonts/atkinson-400.woff2', 'fonts/atkinson-700.woff2',
