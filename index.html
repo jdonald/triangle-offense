@@ -1,0 +1,992 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Triangle Offense</title>
+<meta name="description" content="A 16-bit basketball math game: the triangle inequality and the Pythagorean theorem, coached by Big Trig and Pythagoras.">
+<meta name="theme-color" content="#14102b">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tri Offense">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="preload" href="fonts/press-start-2p.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/atkinson-700.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Press Start 2P";src:url(fonts/press-start-2p.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url(fonts/atkinson-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url(fonts/atkinson-700.woff2) format("woff2");font-weight:600 700;font-display:swap}
+html,body{margin:0;padding:0}
+[hidden]{display:none!important}
+</style>
+<style>
+/* Layout: one phone-height column. A 16-bit game screen on top; below it a blue RPG
+   window that swaps between dialogue, the playbook question, and the season schedule. */
+:root{
+  --night:#14102b; --ink:#0b0920; --aegean:#2b4fc7; --aegean-deep:#131c63;
+  --marble:#f2ead6; --marble-shade:#c9bfa3; --gold:#ffcf40; --gold-deep:#c98a1e;
+  --ball:#f0742b; --laurel:#5fb04a; --laurel-deep:#2f7a35; --foul:#e5484d;
+  --sky:#63d8ff; --dim:#aab0e6;
+  --f-display:"Press Start 2P","Courier New",monospace;
+  --f-body:"Atkinson Hyperlegible",Verdana,"Trebuchet MS",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;overscroll-behavior:none}
+body{background:var(--night);color:var(--marble);font-family:var(--f-body);font-size:18px;overflow:hidden;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#app{height:100%;max-width:520px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:8px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+
+.bar{display:flex;align-items:center;gap:6px;min-height:34px}
+.bar-title{font-family:var(--f-display);font-size:10px;letter-spacing:.06em;color:var(--gold);text-transform:uppercase;line-height:1.4;min-width:0}
+.spacer{flex:1}
+.chip{font-family:var(--f-display);font-size:8px;line-height:1;padding:9px 8px;background:var(--aegean-deep);color:var(--marble);
+  border:2px solid var(--marble-shade);border-radius:3px;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--gold);color:var(--ink);border-color:var(--gold-deep)}
+
+.screen{border:3px solid var(--marble);border-radius:4px;box-shadow:0 0 0 3px var(--ink);background:var(--ink);line-height:0;flex:none}
+#cv{width:100%;max-width:100%;aspect-ratio:256/160;display:block;image-rendering:pixelated}
+
+.panel{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;border:3px solid var(--marble);border-radius:4px;
+  box-shadow:0 0 0 3px var(--ink);background:linear-gradient(var(--aegean),var(--aegean-deep));
+  padding:12px;display:flex;flex-direction:column;gap:10px}
+.panel p{margin:0}
+
+.btn{font-family:var(--f-display);font-size:11px;line-height:1.3;padding:14px 12px;background:var(--gold);color:var(--ink);border:0;border-radius:3px;
+  box-shadow:inset -3px -3px 0 var(--gold-deep),inset 3px 3px 0 #fff3b0}
+.btn:active{transform:translateY(2px)}
+.btn.big{font-size:13px;padding:18px 12px}
+.btn.ghost{background:var(--aegean-deep);color:var(--marble);box-shadow:inset 0 0 0 2px var(--marble-shade)}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row .btn{flex:1}
+.count{font-size:15px;font-weight:700;color:var(--dim);font-variant-numeric:tabular-nums}
+
+/* dialogue */
+.dlg{position:relative;background:var(--ink);border:2px solid var(--marble-shade);border-radius:3px;padding:12px 12px 22px;min-height:132px;flex:1}
+.who{font-family:var(--f-display);font-size:9px;letter-spacing:.08em;color:var(--gold);margin-bottom:8px;text-transform:uppercase}
+.dlg-text{font-size:21px;line-height:1.3;font-weight:600;text-wrap:pretty}
+.dlg-more{position:absolute;right:10px;bottom:6px;color:var(--gold);font-size:14px;animation:bob .7s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(3px)}}
+@media (prefers-reduced-motion:reduce){.dlg-more{animation:none}}
+
+/* title + schedule */
+.lede{font-size:20px;line-height:1.3;font-weight:600;text-wrap:pretty}
+.fine{font-size:15px;color:var(--dim);line-height:1.35}
+.h{font-family:var(--f-display);font-size:9px;letter-spacing:.08em;color:var(--gold);margin:4px 0 0;text-transform:uppercase;line-height:1.5;text-wrap:balance}
+.sched{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.game{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:9px 10px;background:var(--ink);
+  border:2px solid var(--marble-shade);border-radius:3px;min-height:54px}
+.game:disabled{opacity:.45}
+.g-n{font-size:21px;font-weight:700;color:var(--gold);width:26px;flex:none;text-align:center}
+.g-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.g-t b{font-size:18px;line-height:1.15}
+.g-t small{font-size:14px;color:var(--dim);line-height:1.2}
+.g-s{font-size:16px;letter-spacing:1px;color:var(--gold);flex:none;white-space:nowrap}
+.g-s i{font-style:normal;color:#4a4f8e}
+.g-s.lock{font-family:var(--f-display);font-size:7px;color:var(--dim);letter-spacing:0}
+.unlock{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--dim);padding:4px 0}
+.unlock input{width:20px;height:20px;accent-color:var(--gold)}
+.vbox{display:flex;flex-direction:column;gap:6px;background:var(--ink);border:2px solid var(--marble-shade);border-radius:3px;padding:10px}
+.vbox label{font-size:15px;color:var(--dim)}
+.vbox select{font:inherit;font-size:17px;padding:8px;background:var(--aegean-deep);color:var(--marble);border:2px solid var(--marble-shade);border-radius:3px;min-width:0;width:100%}
+.vbox .row .btn{flex:0 0 auto}
+
+/* play */
+.score{display:flex;align-items:center;gap:8px;background:var(--ink);border:2px solid var(--marble-shade);border-radius:3px;padding:6px 10px}
+.team{display:flex;align-items:baseline;gap:8px;flex:1;min-width:0}
+.team span{font-family:var(--f-display);font-size:8px;color:var(--dim)}
+.team b{font-size:25px;line-height:1;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+.team.away{justify-content:flex-end}
+.team.away b{color:var(--foul)}
+.poss{font-size:15px;font-weight:700;color:var(--marble);white-space:nowrap;font-variant-numeric:tabular-nums}
+.prompt{font-size:20px;line-height:1.28;font-weight:600;text-wrap:pretty}
+.prompt b{color:var(--gold);font-weight:700}
+.prompt .ask{display:block;margin-top:6px}
+.steps{margin:6px 0 0;padding:0 0 0 26px;font-size:19px;line-height:1.35;font-variant-numeric:tabular-nums}
+.steps li{color:var(--dim)}
+.steps li.done{color:var(--laurel)}
+.steps li.cur{color:var(--gold);font-weight:700}
+.answers{display:grid;gap:8px}
+.answers.c5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.answers.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.answers.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.answers.c6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.ans{position:relative;min-height:58px;padding:14px 2px 6px;background:var(--marble);color:var(--ink);border:0;border-radius:3px;
+  box-shadow:inset -3px -3px 0 var(--marble-shade),inset 3px 3px 0 #fff;font-size:25px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.ans small{position:absolute;left:5px;top:4px;font-family:var(--f-display);font-size:7px;color:var(--aegean)}
+.ans.word{font-family:var(--f-display);font-size:10px;line-height:1.4;padding:10px 4px}
+.ans:active{transform:translateY(2px)}
+.ans[aria-pressed="true"]{background:var(--gold);box-shadow:inset -3px -3px 0 var(--gold-deep),inset 3px 3px 0 #fff3b0}
+.ans.no{background:#5b3040;color:#d9a3ad;box-shadow:none;text-decoration:line-through}
+.ans.yes{background:var(--laurel);color:var(--ink);box-shadow:inset -3px -3px 0 var(--laurel-deep),inset 3px 3px 0 #b6e6a6}
+.ans.key{min-height:50px;padding:6px 2px;font-size:23px}
+.ans.go{background:var(--gold);font-family:var(--f-display);font-size:9px;box-shadow:inset -3px -3px 0 var(--gold-deep),inset 3px 3px 0 #fff3b0}
+.padbox{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--ink);border:2px solid var(--marble-shade);border-radius:3px;
+  min-height:50px;font-size:30px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+.padbox small{font-family:var(--f-display);font-size:8px;color:var(--dim)}
+.shoot{grid-column:1/-1}
+.ans:disabled{cursor:default}
+.ans.dim{opacity:.26;box-shadow:none}
+.ans.yes::after{content:"\2713";position:absolute;right:5px;top:1px;font-family:var(--f-body);font-size:15px;font-weight:700}
+.prompt.done{opacity:.55}
+.padbox.ok{background:var(--laurel);color:var(--ink);border-color:var(--laurel-deep)}
+.padbox.ok small{color:var(--ink)}
+.coach.win{border-color:var(--laurel)}
+.okbar{font-family:var(--f-display);font-size:10px;line-height:1.4;background:var(--laurel);color:var(--ink);padding:8px 10px;border-radius:2px}
+.coach{background:var(--ink);border:2px solid var(--gold);border-radius:3px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.coach p{font-size:19px;line-height:1.3;font-weight:600;text-wrap:pretty}
+.coach b{color:var(--gold)}
+.near{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;font-size:16px;font-variant-numeric:tabular-nums;color:var(--marble)}
+.near span{background:var(--aegean-deep);padding:4px 2px;text-align:center;border-radius:2px}
+
+/* result */
+.final{font-size:21px;font-weight:700;line-height:1.35;color:var(--marble);text-align:center;text-wrap:balance}
+.final b{color:var(--gold)}
+.bigstars{font-size:40px;letter-spacing:6px;color:var(--gold);text-align:center;line-height:1}
+.bigstars i{font-style:normal;color:#4a4f8e}
+</style>
+
+</head>
+<body>
+<div id="app">
+  <header class="bar">
+    <button id="home" class="chip" hidden>&#9664; Schedule</button>
+    <span id="barTitle" class="bar-title">Triangle Offense</span>
+    <span class="spacer"></span>
+    <button id="sfx" class="chip" aria-pressed="true">Sound</button>
+    <button id="voice" class="chip" aria-pressed="true">Voice</button>
+  </header>
+  <div class="screen"><canvas id="cv" width="768" height="480" role="img" aria-label="Game screen"></canvas></div>
+  <main id="panel" class="panel"></main>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), c = cv.getContext('2d');
+const W = 256, H = 160, SC = 3;
+const lo = document.createElement('canvas'); lo.width = W; lo.height = H;
+const g = lo.getContext('2d');
+const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const P = {night:'#14102b',ink:'#0b0920',aeg:'#2b4fc7',aegD:'#131c63',marble:'#f2ead6',marbleS:'#c9bfa3',gold:'#ffcf40',goldD:'#c98a1e',
+  ball:'#f0742b',ballD:'#a8431a',laurel:'#5fb04a',laurelD:'#2f7a35',foul:'#e5484d',wood:'#d39a55',woodD:'#b57a3a',woodL:'#e6b574',
+  skin:'#8a5a3c',skinS:'#6b4129',skinL:'#a56f4b',skin2:'#e0a878',skin2S:'#b87f54',white:'#ffffff',chalk:'#e9f5e1',board:'#1f4a3a',
+  boardD:'#163629',cyan:'#63d8ff',pink:'#ff8fbd',hair:'#1a1420',good:'#b9f59a',bad:'#ffa3a8'};
+const now = () => performance.now() / 1000;
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ease = p => p < 0 ? 0 : p > 1 ? 1 : 1 - Math.pow(1 - p, 3);
+
+/* ---------- save ---------- */
+let S = {stars:{}, sfx:true, voice:true, all:false};
+try { const r = JSON.parse(localStorage.getItem('triangleOffense.v1') || 'null'); if (r && typeof r === 'object') S = Object.assign(S, r); } catch (e) {}
+const save = () => { try { localStorage.setItem('triangleOffense.v1', JSON.stringify(S)); } catch (e) {} };
+
+/* ---------- sound ---------- */
+let AC = null, speaking = false;
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') { try { AC.resume(); } catch (e) {} } return AC; }
+function tone(f, d, type, v, when, slide) {
+  if (!S.sfx) return; const a = ac(); if (!a) return;
+  try { const o = a.createOscillator(), gn = a.createGain(); o.type = type || 'square'; const t0 = a.currentTime + (when || 0);
+    o.frequency.setValueAtTime(f, t0); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t0 + d);
+    gn.gain.setValueAtTime(v || 0.05, t0); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+    o.connect(gn); gn.connect(a.destination); o.start(t0); o.stop(t0 + d + 0.02); } catch (e) {}
+}
+const sfx = {
+  blip: w => tone(w === 'trig' ? 92 : w === 'pyth' ? 250 : w === 'cake' ? 520 : 180, 0.05, 'square', 0.03),
+  tap: () => tone(440, 0.04, 'square', 0.03),
+  ok: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.12, 'square', 0.05, 0.75 + i * 0.07)),
+  bad: () => tone(150, 0.3, 'sawtooth', 0.06, 0.5, -70),
+  shot: () => tone(300, 0.5, 'triangle', 0.04, 0, 500),
+  fan: () => [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'square', 0.05, i * 0.13))
+};
+function sayable(h) {
+  return h.replace(/<[^>]+>/g, ' ').replace(/=\s*\?/g, ' equals what').replace(/√\s*(\d+)/g, 'the square root of $1').replace(/(\d)²/g, '$1 squared')
+    .replace(/×/g, ' times ').replace(/−/g, ' minus ').replace(/\+/g, ' plus ').replace(/=/g, ' equals ').replace(/(\d)-(?=\d)/g, '$1, ').replace(/\s+/g, ' ').trim();
+}
+function hush() { speaking = false; try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {} }
+/* Voices: the browser can only use voices installed on the device, so rank them.
+   Neural/enhanced/premium voices sound human; the old Eloquence and novelty voices sound robotic. */
+const ROBOT = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|grandpa|grandma|eddy|flo|reed|rocko|sandy|shelley|junior|ralph|kathy|princess|deranged|hysterical|pipe organ)\b/i;
+const MALE = /\b(aaron|evan|nathan|tom|alex|fred|daniel|arthur|oliver|gordon|lee|rishi|aditya|guy|davis|andrew|brian|christopher|eric|roger|steffan|tony|jason|ryan|william|liam|male|man)\b/i;
+const FEMALE = /\b(samantha|ava|allison|susan|victoria|karen|moira|tessa|fiona|veena|zoe|nicky|joelle|serena|kate|martha|catherine|aria|jenny|michelle|emma|ana|female|woman|google us english)\b/i;
+let VOICES = [];
+function loadVoices() { try { VOICES = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang) || v.lang === 'en'); } catch (e) { VOICES = []; } }
+function quality(v) { const n = v.name; let q = 0;
+  if (/neural|natural|premium|enhanced|online/i.test(n)) q += 40;
+  if (/siri/i.test(n)) q += 30;
+  if (ROBOT.test(n)) q -= 100;
+  if (/compact/i.test(n)) q -= 10;
+  return q; }
+function bestVoice(kind) {
+  if (!VOICES.length) loadVoices();
+  if (kind === 'trig' && S.trigVoice) { const v = VOICES.find(x => x.voiceURI === S.trigVoice); if (v) return v; }
+  const score = v => { let q = quality(v);
+    if (kind === 'cake') { if (FEMALE.test(v.name)) q += 25; if (MALE.test(v.name)) q -= 15; }
+    else { if (MALE.test(v.name)) q += 25; if (FEMALE.test(v.name)) q -= 25; }
+    if (kind === 'pyth') { if (/en[-_](gb|ie|au)/i.test(v.lang)) q += 15; }
+    else if (/en[-_]us/i.test(v.lang)) q += 10;
+    if (kind === 'pyth' && S.trigVoice && v.voiceURI === S.trigVoice) q -= 30;
+    return q; };
+  return VOICES.slice().sort((a, b) => score(b) - score(a))[0] || null;
+}
+if ('speechSynthesis' in window) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) {} }
+// Read ALL-CAPS emphasis as words (some voices spell "BIG" as B-I-G) and give Big Trig a little hype.
+function speechText(text, who) {
+  let t = sayable(text).replace(/\b([A-Z][A-Z'-]{1,})\b/g, w => (w === 'I' || w === 'MVP') ? w : w.charAt(0) + w.slice(1).toLowerCase());
+  if (who === 'trig') t = t.replace(/\bRookie\b/g, 'Rook-ie').replace(/\.\.\./g, ', ');
+  return t;
+}
+function speak(text, who) {
+  if (!S.voice || !('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel(); speaking = false;
+    const u = new SpeechSynthesisUtterance(speechText(text, who));
+    const v = bestVoice(who); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
+    const natural = v && quality(v) > 0;
+    // Natural voices sound best near their real pitch; only nudge them.
+    u.pitch = who === 'trig' ? (natural ? 0.92 : 0.85) : who === 'pyth' ? 0.95 : 1.35;
+    u.rate = who === 'trig' ? 1.02 : who === 'pyth' ? 0.9 : 1.1;
+    u.onstart = () => { speaking = true; }; u.onend = u.onerror = () => { speaking = false; };
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+/* ---------- pixel primitives (drawn at 256x160, scaled 3x) ---------- */
+let TQ = [];
+const T = (s, x, y, col, size, align, shadow) => TQ.push({s:String(s), x, y, col:col || P.white, size:size || 8, align:align || 'left', shadow:shadow !== false});
+const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+function ell(cx, cy, rx, ry, col) { g.fillStyle = col; cx = Math.round(cx); cy = Math.round(cy);
+  for (let y = -ry; y <= ry; y++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry + 0.01)))); g.fillRect(cx - w, cy + y, 2 * w + 1, 1); } }
+function line(x0, y0, x1, y1, col, th) { th = th || 1; x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1); g.fillStyle = col;
+  const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx - dy;
+  for (let i = 0; i < 700; i++) { g.fillRect(x0, y0, th, th); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 > -dy) { e -= dy; x0 += sx; } if (e2 < dx) { e += dx; y0 += sy; } } }
+function poly(pts, col) { g.fillStyle = col; const ys = pts.map(p => p[1]); const y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys));
+  for (let y = y0; y <= y1; y++) { const xs = [];
+    for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if ((a[1] <= y && b[1] > y) || (b[1] <= y && a[1] > y)) xs.push(a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); }
+    xs.sort((p, q) => p - q); for (let i = 0; i + 1 < xs.length; i += 2) g.fillRect(Math.round(xs[i]), y, Math.max(1, Math.round(xs[i + 1]) - Math.round(xs[i])), 1); } }
+function star(cx, cy, r, col) { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; p.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); } poly(p, col); }
+function hash(x, y) { let n = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; }
+
+/* ---------- backgrounds ---------- */
+function bgArena(t) {
+  R(0, 0, W, H, P.night); R(0, 0, W, 18, '#0d0a1f');
+  const cols = ['#262050', '#2e2760', '#3a3276', '#262050', '#463c8c', '#2e2760', '#c9bfa3', '#ffcf40', '#2b4fc7'];
+  for (let y = 20; y < 92; y += 5) for (let x = (y % 10 ? 0 : 2); x < W; x += 5) {
+    const h = hash(x, y); const up = !RM && Math.sin(t * 3 + h * 50) > 0.75 ? 1 : 0; R(x, y - up, 3, 4, cols[(h * cols.length) | 0]); }
+  R(0, 90, W, 3, P.marbleS); R(0, 93, W, 11, '#221c48');
+  for (let x = 6; x < W; x += 28) { R(x, 95, 18, 7, P.aegD); poly([[x + 5, 101], [x + 13, 101], [x + 9, 96]], P.gold); }
+  R(0, 104, W, 56, P.wood);
+  for (let i = 0; i < 17; i++) line(128 + (i - 8) * 13, 104, 128 + (i - 8) * 30, 159, P.woodD, 1);
+  R(0, 104, W, 1, P.woodL); R(0, 110, W, 2, P.marble);
+}
+function bgTemple(t) {
+  const bands = ['#1b1440', '#2c1b5c', '#4c2577', '#8a2f7b', '#c9485f', '#ef7a45', '#ffb347', '#ffd77a'];
+  bands.forEach((b, i) => R(0, i * 10, W, 10, b));
+  for (let i = 0; i < 40; i++) { const x = hash(i, 7) * W, y = hash(i, 9) * 28; if (RM || Math.sin(t * 2 + i) > -0.6) R(x, y, 1, 1, '#fff1d0'); }
+  for (let i = 1; i < 8; i++) for (let x = (i % 2) * 2; x < W; x += 4) R(x, i * 10 - 1, 2, 1, bands[i]);
+  ell(60, 80, 16, 16, '#fff1b0'); ell(60, 80, 12, 12, '#fffbe0');
+  R(0, 80, W, 24, '#2b4fc7'); R(0, 80, W, 2, '#6f8fe8');
+  for (let y = 84; y < 104; y += 4) for (let i = 0; i < 9; i++) { const x = (hash(i, y) * W + (RM ? 0 : Math.sin(t + y) * 3)) % W; R(x, y, 7, 1, '#63d8ff'); }
+  for (let y = 83; y < 104; y += 3) R(60 - 8 + ((y * 7) % 5), y, 12, 1, '#ffd77a');
+  ell(104, 80, 5, 22, '#1f5a3a'); R(103, 99, 3, 5, '#3a2616'); ell(118, 87, 4, 15, '#256b44'); R(117, 99, 3, 5, '#3a2616');
+  // temple of Samos
+  poly([[142, 44], [254, 44], [198, 20]], P.marble); poly([[156, 41], [240, 41], [198, 25]], P.marbleS); poly([[190, 39], [206, 39], [198, 30]], P.gold);
+  R(144, 44, 108, 7, P.marble); R(144, 50, 108, 1, P.marbleS);
+  for (let i = 0; i < 6; i++) { const x = 149 + i * 19; R(x - 1, 51, 11, 3, P.marble); R(x, 54, 9, 40, P.marble); R(x + 6, 54, 3, 40, P.marbleS); R(x + 2, 54, 1, 40, '#fffaf0'); R(x - 1, 92, 11, 3, P.marble); }
+  R(148, 54, 100, 40, 'rgba(20,16,43,0.35)');
+  for (let i = 0; i < 6; i++) { const x = 149 + i * 19; R(x, 54, 9, 40, P.marble); R(x + 6, 54, 3, 40, P.marbleS); }
+  R(140, 95, 116, 5, P.marble); R(134, 100, 122, 4, P.marbleS);
+  R(0, 104, W, 56, '#d9cfb4');
+  for (let i = 0; i < 17; i++) line(128 + (i - 8) * 13, 104, 128 + (i - 8) * 30, 159, '#b9ae90', 1);
+  for (let y = 112; y < 160; y += 12 + ((y - 104) >> 3)) R(0, y, W, 1, '#b9ae90');
+  R(0, 104, W, 2, '#fffaf0');
+}
+function drawHoop() {
+  R(248, 52, 6, 108, '#565c85'); R(250, 52, 2, 108, '#7e84ad'); R(238, 54, 12, 4, '#565c85');
+  R(234, 36, 5, 40, P.marble); R(237, 36, 2, 40, P.marbleS); R(233, 58, 1, 12, P.foul);
+  for (let i = 0; i < 5; i++) line(215 + i * 4, 71, 219 + i * 3, 86, P.white, 1);
+  line(215, 76, 231, 76, '#dfe3ff', 1); line(217, 81, 230, 81, '#dfe3ff', 1);
+  R(213, 69, 21, 2, P.ball); R(213, 71, 21, 1, P.ballD);
+}
+const m7 = g.createImageData(W, 70);
+function mode7(t) { const d = m7.data; const sc = RM ? 0 : t * 1.3; let k = 0;
+  for (let y = 0; y < 70; y++) { const z = 36 / (y + 1.5), fog = Math.min(1, (y + 3) / 24);
+    for (let x = 0; x < W; x++) { const wx = (x - 128) * z / 36, wz = z + sc; const chk = (Math.floor(wx * 0.9 + 100) + Math.floor(wz * 0.9)) & 1;
+      let r = chk ? 230 : 190, gg = chk ? 181 : 128, b = chk ? 116 : 64;
+      d[k++] = 255 + (r - 255) * fog; d[k++] = 196 + (gg - 196) * fog; d[k++] = 120 + (b - 120) * fog; d[k++] = 255; } }
+  g.putImageData(m7, 0, 90); }
+
+/* ---------- characters ---------- */
+function drawTrig(x, by, talk, t, wow) {
+  const y = Math.round(by + (RM ? 0 : Math.sin(t * 2) * 1));
+  if (by < 158) { R(x - 30, y, 60, 170 - y, P.aeg); R(x - 30, y + 30, 60, 3, P.gold); R(x - 30, y + 33, 60, 140, P.aegD); }
+  ell(x - 37, y - 16, 9, 18, P.skin); ell(x + 37, y - 16, 9, 18, P.skinS); ell(x - 39, y - 20, 4, 9, P.skinL);
+  ell(x, y - 24, 32, 15, P.aeg); R(x - 32, y - 24, 65, 26, P.aeg);
+  R(x - 32, y - 24, 3, 26, P.gold); R(x + 30, y - 24, 3, 26, P.gold);
+  poly([[x - 13, y - 39], [x + 14, y - 39], [x, y - 25]], P.skinS);
+  line(x - 13, y - 39, x, y - 25, P.gold, 2); line(x + 12, y - 39, x, y - 25, P.gold, 2);
+  poly([[x - 9, y - 5], [x + 10, y - 5], [x, y - 20]], P.gold); poly([[x - 4, y - 8], [x + 5, y - 8], [x, y - 15]], P.aeg);
+  R(x - 9, y - 49, 19, 12, P.skinS);
+  ell(x, y - 64, 19, 22, P.skin); ell(x - 6, y - 71, 8, 6, P.skinL);
+  ell(x - 20, y - 63, 3, 5, P.skin); ell(x + 20, y - 63, 3, 5, P.skinS);
+  R(x - 15, y - 92, 31, 9, P.hair); R(x - 18, y - 86, 37, 7, P.hair); R(x - 19, y - 80, 2, 8, P.hair); R(x + 18, y - 80, 2, 8, P.hair);
+  R(x - 19, y - 81, 39, 4, P.gold); R(x - 19, y - 78, 39, 1, P.goldD);
+  for (let i = 0; i < 4; i++) { ell(x - 21 - i, y - 84 - i * 4, 3, 2, P.laurel); ell(x + 21 + i, y - 84 - i * 4, 3, 2, P.laurel); R(x - 21 - i, y - 84 - i * 4, 2, 1, P.laurelD); R(x + 20 + i, y - 84 - i * 4, 2, 1, P.laurelD); }
+  const br = wow ? 2 : 0; R(x - 13, y - 74 - br, 10, 2, P.hair); R(x + 4, y - 74 - br, 10, 2, P.hair);
+  if (!RM && (t % 3.7) < 0.13) { R(x - 12, y - 68, 8, 2, P.skinS); R(x + 5, y - 68, 8, 2, P.skinS); }
+  else { R(x - 12, y - 71, 8, 6, P.white); R(x + 5, y - 71, 8, 6, P.white); R(x - 8, y - 70, 3, 4, P.ink); R(x + 9, y - 70, 3, 4, P.ink); }
+  R(x - 3, y - 64, 6, 7, P.skinS); R(x - 4, y - 59, 9, 2, P.skinS);
+  if (talk) { const o = Math.sin(t * 15) > 0 ? 7 : 3; R(x - 9, y - 53, 19, o + 2, '#3a0f14'); R(x - 8, y - 53, 17, 2, P.white); if (o > 4) R(x - 5, y - 48, 11, 2, '#c0475a'); }
+  else { R(x - 10, y - 53, 21, 5, '#3a0f14'); R(x - 9, y - 52, 19, 2, P.white); R(x - 12, y - 55, 2, 2, '#3a0f14'); R(x + 11, y - 55, 2, 2, '#3a0f14'); }
+}
+function drawPyth(x, by, talk, t) {
+  const y = Math.round(by + (RM ? 0 : Math.sin(t * 1.7 + 1) * 1));
+  ell(x, y - 20, 24, 14, P.marble); R(x - 24, y - 20, 49, 22, P.marble);
+  line(x - 16, y - 30, x + 8, y, P.marbleS, 1); line(x - 6, y - 33, x + 18, y - 2, P.marbleS, 1); line(x - 22, y - 14, x - 10, y, P.marbleS, 1);
+  line(x - 20, y - 31, x + 18, y - 3, P.aeg, 4); line(x - 20, y - 31, x + 18, y - 3, P.gold, 1);
+  R(x - 5, y - 41, 11, 8, P.skin2S);
+  ell(x, y - 53, 13, 15, P.skin2); ell(x - 3, y - 61, 6, 4, '#f3c8a0');
+  ell(x - 13, y - 52, 4, 8, P.white); ell(x + 13, y - 52, 4, 8, P.white);
+  ell(x, y - 41, 11, 8, P.white); poly([[x - 11, y - 40], [x + 12, y - 40], [x + 6, y - 28], [x, y - 23], [x - 6, y - 28]], P.white);
+  line(x - 4, y - 34, x - 3, y - 27, P.marbleS, 1); line(x + 4, y - 34, x + 3, y - 27, P.marbleS, 1);
+  R(x - 8, y - 48, 17, 3, P.white);
+  R(x - 2, y - 55, 4, 7, P.skin2S);
+  R(x - 7, y - 58, 3, 3, P.ink); R(x + 5, y - 58, 3, 3, P.ink); R(x - 10, y - 62, 8, 2, P.white); R(x + 3, y - 62, 8, 2, P.white);
+  if (talk && Math.sin(t * 13) > 0) R(x - 3, y - 44, 7, 4, '#5a2a2a'); else R(x - 3, y - 44, 7, 1, '#5a2a2a');
+  for (let i = 0; i < 4; i++) { ell(x - 13 + i * 3, y - 64 - i * 2, 3, 2, P.laurel); ell(x + 13 - i * 3, y - 64 - i * 2, 3, 2, P.laurel); }
+  ell(x + 27, y - 22, 4, 4, P.skin2);
+  line(x + 27, y - 24, x + 27, y - 50, P.gold, 2); line(x + 27, y - 24, x + 45, y - 24, P.gold, 2); line(x + 27, y - 50, x + 45, y - 24, P.gold, 2);
+  R(x + 29, y - 29, 4, 1, P.gold); R(x + 32, y - 29, 1, 5, P.gold);
+}
+function drawCake(x, y, t, arms) {
+  const wob = RM ? 0 : Math.round(Math.sin(t * 6) * 1);
+  ell(x, y + 3, 19, 3, 'rgba(11,9,32,0.35)');
+  for (let i = 0; i < 3; i++) { ell(x + (i === 1 ? wob : 0), y - i * 6 + 1, 17, 4, '#a87232'); ell(x + (i === 1 ? wob : 0), y - i * 6 - 1, 17, 4, '#e8bf74'); }
+  ell(x, y - 14, 12, 2, '#8a4a1c'); R(x - 4, y - 18, 8, 4, '#fff1a0'); R(x + 9, y - 12, 2, 6, '#8a4a1c');
+  R(x - 8, y - 9, 3, 3, P.ink); R(x + 5, y - 9, 3, 3, P.ink); line(x - 10, y - 12, x - 5, y - 10, P.ink, 1); line(x + 9, y - 12, x + 4, y - 10, P.ink, 1);
+  R(x - 3, y - 4, 6, 1, P.ink);
+  if (arms) { line(x - 17, y - 6, x - 23, y - 20, '#a87232', 2); line(x + 17, y - 6, x + 23, y - 20, '#a87232', 2); }
+}
+function drawGhost(x, y, t, arms) {
+  ell(x, y + 3, 14, 3, 'rgba(11,9,32,0.3)');
+  ell(x, y - 16, 12, 12, '#8a5fd0'); R(x - 12, y - 16, 25, 14, '#8a5fd0');
+  for (let i = 0; i < 4; i++) ell(x - 9 + i * 6, y - 2, 3, 3, '#8a5fd0');
+  ell(x - 4, y - 22, 5, 4, '#a583e6');
+  R(x - 7, y - 19, 4, 5, P.white); R(x + 4, y - 19, 4, 5, P.white); R(x - 6, y - 17, 2, 3, P.ink); R(x + 5, y - 17, 2, 3, P.ink);
+  T('?', x + 1, y - 12, P.gold, 8, 'center');
+  if (arms) { line(x - 12, y - 12, x - 18, y - 26, '#8a5fd0', 3); line(x + 12, y - 12, x + 18, y - 26, '#8a5fd0', 3); }
+}
+function drawKid(x, y, up) {
+  ell(x, y + 1, 7, 2, 'rgba(11,9,32,0.3)');
+  R(x - 4, y - 8, 3, 8, P.skin2); R(x + 1, y - 8, 3, 8, P.skin2); R(x - 5, y - 1, 5, 2, P.white); R(x + 1, y - 1, 5, 2, P.white);
+  R(x - 5, y - 13, 10, 6, P.aegD); R(x - 5, y - 22, 10, 10, P.aeg); R(x - 5, y - 22, 10, 1, P.gold); R(x - 5, y - 13, 10, 1, P.gold);
+  if (up) { R(x + 3, y - 31, 2, 10, P.skin2); R(x + 6, y - 30, 2, 9, P.skin2); } else { R(x - 7, y - 21, 2, 8, P.skin2); R(x + 5, y - 21, 2, 8, P.skin2); }
+  R(x - 4, y - 31, 8, 9, P.skin2); R(x - 5, y - 33, 9, 4, '#5a3418'); R(x - 5, y - 30, 2, 4, '#5a3418');
+  R(x - 9, y - 31, 4, 3, '#5a3418'); R(x - 10, y - 29, 3, 7, '#5a3418'); R(x - 6, y - 31, 1, 2, P.pink);
+  R(x + 1, y - 28, 2, 2, P.ink); R(x, y - 24, 3, 1, '#7a3a2a');
+}
+function drawBall(x, y) { ell(x, y, 3, 3, P.ball); R(x - 3, y, 7, 1, P.ballD); R(x, y - 3, 1, 7, P.ballD); R(x - 2, y - 2, 1, 1, '#ffb27a'); }
+function drawTrophy(x, y) { ell(x - 8, y - 14, 3, 4, P.goldD); ell(x + 8, y - 14, 3, 4, P.goldD); ell(x - 8, y - 14, 1, 2, '#d9cfb4'); ell(x + 8, y - 14, 1, 2, '#d9cfb4');
+  R(x - 6, y - 19, 13, 9, P.gold); ell(x, y - 10, 6, 3, P.gold); R(x - 4, y - 18, 2, 7, '#fff3b0'); R(x - 1, y - 7, 3, 4, P.goldD); R(x - 5, y - 3, 11, 3, P.goldD);
+  poly([[x - 5, y - 20], [x + 6, y - 20], [x, y - 29]], P.gold); }
+function confetti(t) { const cs = [P.gold, P.foul, P.cyan, P.laurel, P.pink, P.white];
+  for (let i = 0; i < 70; i++) { const x = hash(i, 1) * W + Math.sin(t * 3 + i) * 4, y = (hash(i, 2) * H + (RM ? 0 : t) * (26 + hash(i, 3) * 40)) % H; R(x, y, 2, 2 + (i % 2), cs[i % cs.length]); } }
+
+/* ---------- the playbook board ---------- */
+const BX = 88, BY = 6, BW = 162, BH = 118, BCX = BX + BW / 2;
+function boardFrame() { R(BX - 4, BY - 4, BW + 8, BH + 8, P.ink); R(BX - 3, BY - 3, BW + 6, BH + 6, P.goldD); R(BX - 1, BY - 1, BW + 2, BH + 2, '#7a4a1e'); R(BX, BY, BW, BH, P.board);
+  R(BX, BY + BH - 3, BW, 3, P.boardD); R(BX + 6, BY + BH - 2, 14, 2, P.chalk); R(BX + 24, BY + BH - 2, 8, 2, P.gold); }
+function radical(x, y, wNum, col) { line(x, y + 8, x + 3, y + 13, col, 2); line(x + 3, y + 13, x + 8, y, col, 2); line(x + 8, y, x + 10 + wNum, y, col, 2); }
+function drawDiagram(d, t) {
+  if (!d) return;
+  g.save(); g.beginPath(); g.rect(BX, BY, BW, BH); g.clip();
+  const blink = RM || Math.sin(t * 6) > -0.3 ? P.gold : P.white;
+  const tt = t - (d._t0 || 0);
+  if (d.type === 'bars') {
+    T('3 PASSES', BCX, BY + 8, P.chalk, 8, 'center');
+    const mx = Math.max(...d.v), u = Math.min(10, (BW - 54) / mx), cs = [P.gold, P.cyan, P.pink];
+    d.v.forEach((v, i) => { const y = BY + 30 + i * 28; R(BX + 14, y, v * u, 9, cs[i]); R(BX + 14, y + 7, v * u, 2, 'rgba(11,9,32,0.35)');
+      for (let k = 1; k < v; k++) R(BX + 14 + k * u, y, 1, 9, 'rgba(11,9,32,0.35)'); T(v, BX + 20 + v * u, y, cs[i], 10); });
+  } else if (d.type === 'sticks') {
+    const a = d.a, b = d.b, cc = d.c, ok = a + b > cc, flat = a + b === cc;
+    let xa = 0, ta = 0, tb = 0, hT = 0;
+    if (ok) { xa = (a * a - b * b + cc * cc) / (2 * cc); ta = Math.acos(Math.max(-1, Math.min(1, xa / a))); tb = Math.acos(Math.max(-1, Math.min(1, (cc - xa) / b))); hT = a * Math.sin(ta); }
+    const u = Math.min((BW - 30) / cc, 12, ok ? 46 / hT : 99);
+    const x0 = BX + (BW - cc * u) / 2, yb = BY + 78;
+    const p = RM ? 1 : ease((tt % 5.5) / 1.5);
+    const st = (len, tg) => Math.max(tg, Math.min(tg + 0.9, Math.asin(Math.min(1, 50 / (len * u)))));
+    const A0 = st(a, ta), B0 = st(b, tb), aa = A0 + (ta - A0) * p, ab = B0 + (tb - B0) * p, lift = ok ? 0 : 5;
+    line(x0, yb, x0 + cc * u, yb, P.chalk, 2); T(cc, x0 + cc * u / 2, yb + 5, P.chalk, 10, 'center');
+    const ax = x0 + Math.cos(aa) * a * u, ay = yb - lift - Math.sin(aa) * a * u, bx = x0 + cc * u - Math.cos(ab) * b * u, byy = yb - lift - Math.sin(ab) * b * u;
+    line(x0, yb - lift, ax, ay, P.gold, 2); line(x0 + cc * u, yb - lift, bx, byy, P.cyan, 2);
+    R(x0 - 1, yb - 1, 4, 4, P.white); R(x0 + cc * u - 1, yb - 1, 4, 4, P.white);
+    T(a, (x0 + ax) / 2 - 6, (yb - lift + ay) / 2 - 14, P.gold, 10, 'right'); T(b, (x0 + cc * u + bx) / 2 + 8, (yb - lift + byy) / 2 - 14, P.cyan, 10);
+    if (p >= 1) {
+      T(ok ? 'TRIANGLE!' : flat ? 'PANCAKE!' : 'TOO SHORT!', BCX, BY + 7, ok ? P.good : flat ? P.gold : P.bad, 10, 'center');
+      if (!ok && !flat) { line(ax + 2, yb - 12, bx - 1, yb - 12, P.foul, 1); R(ax + 1, yb - 14, 1, 5, P.foul); R(bx, yb - 14, 1, 5, P.foul); }
+    }
+    T(a + ' + ' + b + ' = ' + (a + b), BCX, BY + 96, P.chalk, 8, 'center');
+    if (p >= 1) T((ok ? 'BIGGER THAN ' : flat ? 'SAME AS ' : 'SMALLER THAN ') + cc, BCX, BY + 107, ok ? P.good : flat ? P.gold : P.bad, 8, 'center');
+  } else if (d.type === 'tri') {
+    const A = [BX + 22, BY + 90], B = [BX + 140, BY + 90], C = [BX + 98, BY + 24];
+    poly([A, B, C], '#2a5c48'); line(A[0], A[1], B[0], B[1], P.chalk, 2); line(A[0], A[1], C[0], C[1], P.chalk, 2); line(B[0], B[1], C[0], C[1], P.chalk, 2);
+    const col = s => s === '?' ? blink : P.gold;
+    T(d.l[0], BX + 52, BY + 44, col(d.l[0]), 10, 'right'); T(d.l[1], BX + 126, BY + 46, col(d.l[1]), 10); T(d.l[2], BX + 82, BY + 97, col(d.l[2]), 10, 'center');
+    if (d.note) T(d.note, BCX, BY + 6, P.chalk, 8, 'center');
+  } else if (d.type === 'range') {
+    const a = d.a, b = d.b, df = a - b, s = a + b, sp = Math.min(10, (BW - 24) / (s + 1)), xx = i => BX + 12 + i * sp, y = BY + 78;
+    T(a + ' - ' + b + ' = ' + df, BX + 8, BY + 6, P.chalk, 8); T(a + ' + ' + b + ' = ' + s, BX + 8, BY + 18, P.chalk, 8);
+    line(xx(0) - 4, y, xx(s + 1) + 4, y, P.chalk, 1);
+    for (let i = 0; i <= s + 1; i++) { const x = xx(i); R(x, y - 2, 1, 5, P.chalk);
+      if (i === df || i === s) { line(x - 3, y - 13, x + 3, y - 7, P.foul, 2); line(x + 3, y - 13, x - 3, y - 7, P.foul, 2); T(i, x + 1, y - 26, P.bad, 8, 'center'); }
+      else if (i > df && i < s) { const pop = RM ? 0 : Math.max(0, Math.sin(tt * 4 - i * 0.6)) * 2; ell(x, y - 9 - pop, 2, 2, P.good); } }
+    const lo1 = df + 1, hi1 = s - 1;
+    if (hi1 > lo1 && (hi1 - lo1) * sp >= 18) { T(lo1, xx(lo1) + 1, y + 8, P.good, 8, 'center'); T(hi1, xx(hi1) + 1, y + 8, P.good, 8, 'center'); } else T(lo1 === hi1 ? lo1 : (d.mark === 'max' ? hi1 : lo1), xx(lo1 === hi1 ? lo1 : (d.mark === 'max' ? hi1 : lo1)) + 1, y + 8, P.good, 8, 'center');
+    const mk = d.mark === 'max' ? hi1 : d.mark === 'min' ? lo1 : null;
+    if (mk != null) { const x = xx(mk); R(x - 5, y - 15, 11, 1, P.gold); R(x - 5, y - 4, 11, 1, P.gold); R(x - 5, y - 15, 1, 12, P.gold); R(x + 5, y - 15, 1, 12, P.gold); }
+    T('BETWEEN ' + df + ' AND ' + s, BCX, BY + 102, P.gold, 8, 'center');
+  } else if (d.type === 'grid') {
+    const n = d.n, sp = Math.max(5, Math.min(11, Math.floor(72 / n))), x0 = Math.round(BCX - n * sp / 2), y0 = BY + 24 + Math.round((72 - n * sp) / 2);
+    T(n + ' x ' + n + (d.show ? ' = ' + n * n : ''), BCX, BY + 8, P.chalk, 8, 'center');
+    const shown = RM ? n * n : Math.floor(tt * Math.max(12, n * n / 1.6));
+    for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) R(x0 + q * sp, y0 + r * sp, sp - 1, sp - 1, r * n + q < shown ? ((r + q) & 1 ? P.gold : '#ffe28a') : '#2a5c48');
+    T(n + ' ROWS OF ' + n, BCX, BY + 103, P.gold, 8, 'center');
+  } else if (d.type === 'sq') {
+    const n = d.n; T(n + ' x ' + n, BCX, BY + 8, P.chalk, 10, 'center');
+    const x0 = BX + 56, y0 = BY + 28, s = 56; R(x0, y0, s, s, '#2a5c48'); R(x0, y0, s, 2, P.chalk); R(x0, y0 + s - 2, s, 2, P.chalk); R(x0, y0, 2, s, P.chalk); R(x0 + s - 2, y0, 2, s, P.chalk);
+    T('?', x0 + s / 2 + 1, y0 + 20, blink, 16, 'center'); T(n, x0 - 6, y0 + 23, P.gold, 10, 'right'); T(n, x0 + s / 2, y0 + s + 6, P.gold, 10, 'center');
+    T('TILES', x0 + s + 8, y0 + 24, P.chalk, 8);
+  } else if (d.type === 'rootsq') {
+    const str = String(d.s), wN = str.length * 10; radical(BCX - wN / 2 - 12, BY + 7, wN, P.chalk); T(str, BCX - wN / 2, BY + 11, P.chalk, 10);
+    const x0 = BX + 56, y0 = BY + 32, s = 52; R(x0, y0, s, s, '#2a5c48'); R(x0, y0, s, 2, P.chalk); R(x0, y0 + s - 2, s, 2, P.chalk); R(x0, y0, 2, s, P.chalk); R(x0 + s - 2, y0, 2, s, P.chalk);
+    T(str, x0 + s / 2 + 1, y0 + 14, P.gold, 10, 'center'); T('TILES', x0 + s / 2 + 1, y0 + 30, P.chalk, 8, 'center');
+    T('?', x0 - 7, y0 + 21, blink, 10, 'right'); T('?', x0 + s / 2, y0 + s + 6, blink, 10, 'center');
+  } else if (d.type === 'right') {
+    const a = d.a, b = d.b, u = Math.min(84 / b, 66 / a), X = BX + 42, Y = BY + 94, top = [X, Y - a * u], rt = [X + b * u, Y];
+    poly([[X, Y], top, rt], '#2a5c48');
+    line(X, Y, top[0], top[1], P.chalk, 2); line(X, Y, rt[0], rt[1], P.chalk, 2); line(top[0], top[1], rt[0], rt[1], d.names ? P.gold : P.chalk, 2);
+    R(X + 2, Y - 8, 7, 1, P.cyan); R(X + 8, Y - 8, 1, 7, P.cyan);
+    const lab = (k, v) => d.q === k ? '?' : v, col = k => d.q === k ? blink : P.gold;
+    if (d.names) { T('LEG', X - 6, (Y + top[1]) / 2 - 4, P.cyan, 8, 'right'); T('LEG', (X + rt[0]) / 2, Y + 6, P.cyan, 8, 'center'); T('HYPOTENUSE', BCX + 14, BY + 8, P.gold, 8, 'center'); }
+    else { T(lab('a', a), X - 6, (Y + top[1]) / 2 - 5, col('a'), 10, 'right'); T(lab('b', b), (X + rt[0]) / 2, Y + 6, col('b'), 10, 'center');
+      T(lab('c', d.c), (top[0] + rt[0]) / 2 + 8, (top[1] + rt[1]) / 2 - 15, col('c'), 10); }
+  } else if (d.type === 'squares345') {
+    const X = BX + 52, Y = BY + 62, u = 8, st = d.stage;
+    const grid = (pts, fill, ln) => { poly(pts, fill); for (let i = 0; i < 4; i++) line(pts[i][0], pts[i][1], pts[(i + 1) % 4][0], pts[(i + 1) % 4][1], ln, 1); };
+    if (st >= 1) { grid([[X - 24, Y - 24], [X, Y - 24], [X, Y], [X - 24, Y]], '#7a6a1e', P.gold); for (let i = 1; i < 3; i++) { R(X - 24 + i * u, Y - 24, 1, 24, P.gold); R(X - 24, Y - 24 + i * u, 24, 1, P.gold); }
+      grid([[X, Y], [X + 32, Y], [X + 32, Y + 32], [X, Y + 32]], '#1e5f7a', P.cyan); for (let i = 1; i < 4; i++) { R(X + i * u, Y, 1, 32, P.cyan); R(X, Y + i * u, 32, 1, P.cyan); }
+      T('9', X - 12, Y - 16, P.white, 8, 'center'); T('16', X + 17, Y + 12, P.white, 8, 'center'); }
+    if (st >= 2) { const A = [X, Y - 24], B = [X + 32, Y], C = [X + 56, Y - 32], D = [X + 24, Y - 56]; grid([A, B, C, D], '#7a2a52', P.pink);
+      for (let i = 1; i < 5; i++) { const f = i / 5; line(A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, D[0] + (C[0] - D[0]) * f, D[1] + (C[1] - D[1]) * f, P.pink, 1); line(A[0] + (D[0] - A[0]) * f, A[1] + (D[1] - A[1]) * f, B[0] + (C[0] - B[0]) * f, B[1] + (C[1] - B[1]) * f, P.pink, 1); }
+      T('25', X + 29, Y - 32, P.white, 8, 'center'); }
+    poly([[X, Y], [X, Y - 24], [X + 32, Y]], '#2a5c48'); line(X, Y, X, Y - 24, P.chalk, 2); line(X, Y, X + 32, Y, P.chalk, 2); line(X, Y - 24, X + 32, Y, P.chalk, 2);
+    T(st >= 3 ? '9+16=25' : st >= 2 ? '9 + 16 = 25' : '3x3=9  4x4=16', BCX, BY + 104, P.gold, 8, 'center');
+    if (st >= 3) { T('SIDE', BX + 126, BY + 62, P.chalk, 8); T('= 5', BX + 126, BY + 74, P.gold, 10); }
+  }
+  g.restore();
+}
+function drawTablet() {
+  R(BX - 4, BY - 4, BW + 8, BH + 8, P.ink); R(BX - 3, BY - 3, BW + 6, BH + 6, P.marbleS); R(BX, BY, BW, BH, P.marble);
+  for (let x = BX + 4; x < BX + BW - 6; x += 10) { R(x, BY + 4, 6, 2, P.aeg); R(x, BY + 4, 2, 5, P.aeg); R(x, BY + BH - 6, 6, 2, P.aeg); R(x + 4, BY + BH - 9, 2, 5, P.aeg); }
+  line(BX + 130, BY + 12, BX + 140, BY + 26, P.marbleS, 1); line(BX + 140, BY + 26, BX + 136, BY + 36, P.marbleS, 1);
+  ['"OUR OFFENSE IS', 'LIKE THE', 'PYTHAGOREAN', 'THEOREM. THERE', 'IS NO ANSWER."'].forEach((s, i) => T(s, BCX, BY + 16 + i * 14, P.ink, 8, 'center', false));
+  T("- SHAQUILLE O'NEAL", BCX, BY + 94, P.aeg, 8, 'center', false);
+}
+
+/* ---------- scenes ---------- */
+let V = {mode:'title'};
+function setBoard(spec) { if (spec) spec._t0 = now(); V.board = spec || null; }
+function logo(y) { for (let i = 3; i >= 1; i--) { T('TRIANGLE', 128 + i, y + i, i === 3 ? P.ink : P.goldD, 20, 'center', false); T('OFFENSE', 128 + i, y + 26 + i, i === 3 ? P.ink : P.aegD, 20, 'center', false); }
+  T('TRIANGLE', 128, y, P.gold, 20, 'center', false); T('OFFENSE', 128, y + 26, P.marble, 20, 'center', false); }
+function drawTitle(t) {
+  const bands = ['#1b1440', '#2c1b5c', '#4c2577', '#8a2f7b', '#c9485f', '#ef7a45', '#ffb347', '#ffd77a', '#ffe6a8'];
+  bands.forEach((b, i) => R(0, i * 10, W, 10, b));
+  for (let i = 0; i < 40; i++) { const x = hash(i, 7) * W, y = hash(i, 9) * 28; if (RM || Math.sin(t * 2 + i) > -0.6) R(x, y, 1, 1, '#fff1d0'); }
+  ell(128, 90, 22, 22, '#fff1b0');
+  poly([[104, 76], [152, 76], [128, 64]], P.ink); R(105, 76, 46, 3, P.ink); for (let i = 0; i < 5; i++) R(107 + i * 10, 79, 4, 11, P.ink); R(102, 88, 52, 2, P.ink);
+  mode7(t);
+  logo(10);
+  const bounce = RM ? 0 : Math.abs(Math.sin(t * 3.2)) * 34; ell(128, 152, 7 - bounce / 9, 2, 'rgba(11,9,32,0.4)');
+  ell(128, 144 - bounce, 6, 6, P.ball); R(122, 144 - bounce, 13, 1, P.ballD); R(128, 138 - bounce, 1, 13, P.ballD);
+  poly([[20, 150], [52, 150], [36, 122]], P.gold); poly([[27, 146], [45, 146], [36, 130]], '#b57a3a');
+  poly([[204, 150], [236, 150], [204, 126]], P.cyan); poly([[208, 146], [226, 146], [208, 133]], '#b57a3a'); R(205, 143, 6, 1, P.cyan); R(210, 143, 1, 6, P.cyan);
+}
+function drawCut(t) {
+  (V.bg === 'temple' ? bgTemple : bgArena)(t);
+  const hasB = !!V.board || V.fx === 'quote', ty = V.typing, cast = V.cast || [];
+  const target = V.fx === 'tall' ? 44 : 160; V.ty = V.ty == null ? target : (Math.abs(target - V.ty) < 1 ? target : V.ty + (target - V.ty) * (RM ? 1 : 0.14));
+  if (hasB) {
+    if (V.lead === 'pyth') drawPyth(44, 160, ty && V.who === 'pyth', t); else drawTrig(44, V.ty, ty && V.who === 'trig', t, V.fx === 'quote');
+    if (V.fx === 'quote') drawTablet(); else { boardFrame(); drawDiagram(V.board, t); }
+  } else {
+    const solo = cast.length < 2;
+    if (cast.includes('pyth')) drawPyth(196, 160, ty && V.who === 'pyth', t);
+    if (cast.includes('cake')) drawCake(196, 148, t, ty && V.who === 'cake');
+    if (V.fx === 'trophy') { R(112, 140, 34, 20, P.marble); R(112, 140, 34, 2, '#fffaf0'); R(108, 150, 42, 10, P.marbleS); drawKid(129, 140, true); drawTrophy(134, 110 + (RM ? 0 : Math.sin(t * 4) * 2)); }
+    if (cast.includes('trig')) drawTrig(solo ? 128 : 60, V.ty, ty && V.who === 'trig', t, V.fx === 'trophy');
+    if (solo && V.bg !== 'temple' && V.fx !== 'tall') { R(54, 4, 148, 12, P.aegD); R(54, 4, 148, 1, P.gold); R(54, 15, 148, 1, P.gold); T('SAMOS TRIANGLES', 128, 6, P.gold, 8, 'center'); }
+  }
+  if (V.conf) confetti(t);
+  if (V.fx === 'flash' && !RM && t - V.st < 0.45 && Math.floor(t * 18) % 2) R(0, 0, W, H, P.white);
+}
+function drawShot(t) {
+  const s = V.shot, p = t - s.t0, half2 = V.half === 2;
+  (half2 ? bgTemple : bgArena)(t); if (half2) R(0, 104, W, 56, '#d9cfb4'); drawHoop();
+  const fy = 150, jump = Math.sin(Math.min(1, p / 0.55) * Math.PI) * 9;
+  drawKid(50, fy - jump, p < 0.7);
+  const d = Math.min(1, Math.max(0, (p - 0.12) / 0.75)), SX = 57, SY = 116, EX = 223, EY = 68, hgt = 62;
+  const path = q => [SX + (EX - SX) * q, SY + (EY - SY) * q - 4 * hgt * q * (1 - q)];
+  const dj = s.ok ? Math.sin(Math.min(1, p / 0.6) * Math.PI) * 18 : Math.sin(Math.min(1, p / 0.9) * Math.PI) * 100;
+  (half2 ? drawGhost : drawCake)(140, fy - dj, t, true);
+  let bx, by;
+  if (s.ok) { if (d < 1) [bx, by] = path(d); else { const f = Math.min(1, (p - 0.87) / 0.3); bx = EX; by = EY + f * 46; if (by > 146) by = 146; } }
+  else { const hit = 0.47; if (d < hit) [bx, by] = path(d); else { const f = Math.min(1, (d - hit) / (1 - hit)); const h0 = path(hit); bx = h0[0] - f * 46; by = h0[1] + f * f * (146 - h0[1]); } }
+  drawBall(bx, by);
+  if ((s.ok && p > 0.85) || (!s.ok && p > 0.5)) R(56, 12, 144, s.ok ? 44 : 26, 'rgba(11,9,32,0.78)');
+  if (s.ok && p > 0.85) { T('SWISH!', 128, 20, P.gold, 16, 'center'); T('+' + s.pts, 128, 42, P.white, 10, 'center'); }
+  if (!s.ok && p > 0.5) T('BLOCKED!', 128, 18, P.foul, 12, 'center');
+}
+function drawPlay(t) {
+  if (V.shot) return drawShot(t);
+  (V.half === 2 ? bgTemple : bgArena)(t);
+  drawTrig(44, 160, t < (V.talkUntil || 0), t);
+  boardFrame(); drawDiagram(V.board, t);
+}
+function drawResult(t) {
+  bgArena(t); drawHoop(); drawTrig(52, 160, V.win, t, V.win); drawKid(128, 150 - (V.win && !RM ? Math.abs(Math.sin(t * 5)) * 6 : 0), V.win);
+  if (V.win) { drawBall(140, 112 - (RM ? 0 : Math.abs(Math.sin(t * 5)) * 6)); confetti(t); }
+  R(84, 4, 132, 58, 'rgba(11,9,32,0.78)');
+  T(V.win ? 'YOU WIN!' : 'OVERTIME!', 150, 10, V.win ? P.gold : P.foul, 14, 'center');
+  for (let i = 0; i < 3; i++) { star(120 + i * 30, 46, 12, P.ink); star(120 + i * 30, 45, 10, i < V.stars ? P.gold : '#3b3470'); }
+}
+function drawEnd(t) {
+  bgTemple(t); drawPyth(204, 160, false, t); drawTrig(52, 160, true, t, true);
+  R(112, 140, 34, 20, P.marble); R(112, 140, 34, 2, '#fffaf0'); R(108, 150, 42, 10, P.marbleS); drawKid(129, 140, true); drawTrophy(134, 110 + (RM ? 0 : Math.sin(t * 4) * 2));
+  confetti(t); R(40, 3, 176, 40, 'rgba(11,9,32,0.78)'); T('CHAMPIONS!', 128, 8, P.gold, 16, 'center'); T('THE ANSWER IS YOU', 128, 30, P.white, 8, 'center');
+}
+function frame(ts) {
+  const t = ts / 1000; TQ = [];
+  try { ({title:drawTitle, cut:drawCut, play:drawPlay, result:drawResult, end:drawEnd}[V.mode] || drawTitle)(t); } catch (e) { console.error(e); }
+  c.imageSmoothingEnabled = false; c.drawImage(lo, 0, 0, W * SC, H * SC);
+  for (const q of TQ) { const pix = q.size >= 12 && !/\d/.test(q.s), y = pix ? q.y : q.y - q.size * 0.22;
+    c.font = pix ? (q.size * SC) + 'px "Press Start 2P","Courier New",monospace' : 'bold ' + Math.round(q.size * SC * 1.35) + 'px "Atkinson Hyperlegible",Verdana,sans-serif';
+    c.textAlign = q.align; c.textBaseline = 'top';
+    if (q.shadow) { c.fillStyle = P.ink; c.fillText(q.s, (q.x + 1) * SC, (y + 1) * SC); } c.fillStyle = q.col; c.fillText(q.s, q.x * SC, y * SC); }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- lessons ---------- */
+const NAMES = {trig:'Big Trig', pyth:'Pythagoras', cake:'Flat Pancake'};
+const CUTS = {
+intro:[
+ {bg:'arena',cast:['trig'],b:null,fx:'tall',w:'trig',t:"Yo, Rookie! Up here. No, HIGHER. Hang on, let me duck."},
+ {w:'trig',t:"There we go. I'm BIG TRIG, center for the Samos Triangles. Seven feet of pure geometry."},
+ {w:'trig',t:"Our best play is the TRIANGLE OFFENSE. Three players. Three passes. One triangle."},
+ {w:'trig',t:"But here's the secret. Not every three passes can make a triangle!"},
+ {b:{type:'sticks',a:3,b:4,c:6},w:'trig',t:"Watch the board. Long pass on the floor: 6. The short passes, 3 and 4, swing in... and they TOUCH. Triangle!"},
+ {b:{type:'sticks',a:2,b:3,c:7},w:'trig',t:"Now 2 and 3 over a long side of 7. They swing down... and they can't reach each other. No triangle!"},
+ {b:{type:'sticks',a:3,b:4,c:7},w:'trig',t:"And 3 and 4 over 7? Well, 3 + 4 is exactly 7. They lie down flat. That's not a triangle. That's a PANCAKE."},
+ {w:'trig',t:"So here's the rule. Add the two SHORT sides. They must be BIGGER than the long side. Not the same. Bigger!"},
+ {b:null,w:'trig',t:"Three points if you get it on the first try. Let's hoop!"}],
+longest:[
+ {bg:'arena',cast:['trig'],b:null,w:'trig',t:"New play. Coach gives you two sides, and YOU find the third."},
+ {b:{type:'range',a:5,b:3,mark:'max'},w:'trig',t:"Sides 5 and 3. Add them: 5 + 3 = 8. If the third side were 8, we'd get... a pancake."},
+ {w:'trig',t:"So the third side has to be SHORTER than 8. The longest whole number? 7!"},
+ {b:null,w:'trig',t:"Big Trig's rule for the LONGEST side: ADD, THEN TAKE AWAY 1."}],
+shortest:[
+ {bg:'arena',cast:['trig'],b:null,w:'trig',t:"Now flip it. What is the SHORTEST the third side can be?"},
+ {b:{type:'sticks',a:3,b:2,c:5},w:'trig',t:"Sides 5 and 3. Subtract: 5 − 3 = 2. Try a third side of 2. Then 3 + 2 = 5. Pancake again!"},
+ {b:{type:'range',a:5,b:3,mark:'min'},w:'trig',t:"So the third side has to be LONGER than 2. The shortest whole number? 3!"},
+ {b:null,w:'trig',t:"Big Trig's rule for the SHORTEST side: SUBTRACT, THEN ADD 1."}],
+between:[
+ {bg:'arena',cast:['trig'],b:{type:'range',a:5,b:3},w:'trig',t:"Put both rules together. Sides 5 and 3: the third side lives BETWEEN 2 and 8."},
+ {w:'trig',t:"Not 2. Not 8. Those are the pancakes. Everything in between is good: 3, 4, 5, 6 and 7."},
+ {b:null,w:'trig',t:"I'll show you a bunch of lengths. Tap EVERY one that works. Then hit SHOOT!"}],
+sneaky:[
+ {bg:'arena',cast:['trig'],b:{type:'tri',l:[8,1,'?']},w:'trig',t:"Time for the sneaky one. Sides 8 and 1. Every side is a whole number. How long is the third side?"},
+ {b:{type:'range',a:8,b:1},w:'trig',t:"Subtract: 8 − 1 = 7. Add: 8 + 1 = 9. The third side is between 7 and 9."},
+ {w:'trig',t:"What whole number is between 7 and 9? Only 8! There is just ONE answer."},
+ {b:null,w:'trig',t:"When one side is 1, the third side copies the big side. Sneaky!"}],
+boss1:[
+ {bg:'arena',cast:['trig','cake'],b:null,w:'cake',t:"We are the FLAT PANCAKES. Nobody gets a shot over us. We are VERY flat."},
+ {w:'trig',t:"Big game, Rookie. No answer buttons this time. These are FREE THROWS. You type the number yourself."},
+ {b:{type:'range',a:6,b:2},w:'trig',t:"Remember the play. The third side is MORE than the difference and LESS than the sum."},
+ {b:null,w:'trig',t:"Now go get that syrup!"}],
+halftime:[
+ {bg:'arena',cast:['trig'],b:null,w:'trig',t:"HALFTIME! You flattened the Flat Pancakes. I mean... they were already flat. But still!"},
+ {w:'trig',t:"The second half is all about the Pythagorean theorem. A real-life basketball legend, Shaquille O'Neal, once said something famous about it."},
+ {fx:'quote',w:'trig',t:"\"Our offense is like the Pythagorean theorem. There is no answer.\" That's what Shaq said!"},
+ {w:'trig',t:"No answer?! Then how do we win the second half? I guess we just... go home."},
+ {bg:'temple',cast:['trig','pyth'],fx:'flash',w:'pyth',t:"AHEM. I am Pythagoras of Samos. And my theorem most certainly HAS an answer."},
+ {w:'trig',t:"Whoa! Pythagoras! Our team is named after YOUR island!"},
+ {w:'pyth',t:"To find the answer, first you need SQUARE numbers. A square number is a number times itself."},
+ {b:{type:'grid',n:3,show:true},w:'pyth',t:"3 rows of 3 make a perfect square. 3 × 3 = 9. We write it like this: 3². Say it: three squared."},
+ {b:{type:'grid',n:5,show:true},w:'pyth',t:"5 rows of 5. That is 5 × 5 = 25. So 5² is 25."},
+ {b:null,w:'trig',t:"Heads up, Rookie. The other team this half is the NO-ANSWERS. They block shots with a giant question mark."},
+ {w:'pyth',t:"Show me your squares!"}],
+roots:[
+ {bg:'temple',cast:['trig','pyth'],b:null,w:'pyth',t:"Now go backwards. I give you the square. You find the number that made it."},
+ {b:{type:'rootsq',s:25},w:'pyth',t:"This sign is a SQUARE ROOT. √25 asks: what number times itself makes 25?"},
+ {b:{type:'grid',n:5,show:true},w:'pyth',t:"5 × 5 = 25. So the square root of 25 is 5."},
+ {b:null,w:'trig',t:"Square root! Like a carrot, but square."},
+ {w:'pyth',t:"...No."}],
+pyth:[
+ {bg:'temple',cast:['trig','pyth'],b:{type:'right',a:3,b:4,c:5,names:true},w:'pyth',t:"Behold, a RIGHT triangle. It has one square corner, just like the corner of the court."},
+ {w:'pyth',t:"The two sides that touch the square corner are the LEGS. The long slanted side is the HYPOTENUSE."},
+ {w:'trig',t:"Hypotenuse! That's what they call me under the basket. The Big Hypotenuse."},
+ {b:{type:'squares345',stage:1},w:'pyth',t:"Build a square on each leg. Leg 3 makes 3 × 3 = 9 tiles. Leg 4 makes 4 × 4 = 16 tiles."},
+ {b:{type:'squares345',stage:2},w:'pyth',t:"Now the big square on the long side. It has exactly 9 + 16 = 25 tiles. Always. That is my theorem!"},
+ {b:{type:'squares345',stage:3},w:'pyth',t:"25 tiles means the long side is √25. And √25 = 5. The long side is 5!"},
+ {b:null,w:'trig',t:"Square, square, add, square root. I'll walk you through it one step at a time."}],
+teams:[
+ {bg:'arena',cast:['trig'],b:{type:'right',a:3,b:4,c:5},w:'trig',t:"3, 4, 5 is a famous TEAM. Mathematicians call it a Pythagorean triple."},
+ {b:{type:'right',a:6,b:8,c:10},w:'trig',t:"Double everybody: 6, 8, 10. Still a right triangle!"},
+ {b:{type:'right',a:9,b:12,c:15},w:'trig',t:"Triple everybody: 9, 12, 15. Still works! You get to skip all the squaring."},
+ {b:{type:'right',a:5,b:12,c:13},w:'trig',t:"Another famous team: 5, 12, 13. Remember these two teams and you can spot the answer fast."},
+ {b:null,w:'trig',t:"Find the team, and you've found the answer."}],
+legs:[
+ {bg:'temple',cast:['trig','pyth'],b:{type:'right',a:3,b:4,c:5,q:'b'},w:'pyth',t:"Sometimes I hide a LEG instead of the long side."},
+ {w:'pyth',t:"Long side 5, one leg 3. Start with the BIG square: 5 × 5 = 25. Take away the leg square: 3 × 3 = 9."},
+ {w:'pyth',t:"25 − 9 = 16. And √16 = 4. The hidden leg is 4."},
+ {b:null,w:'trig',t:"Easy to remember. Finding the long side? ADD. Finding a leg? SUBTRACT."}],
+final:[
+ {bg:'temple',cast:['trig','pyth'],b:null,w:'pyth',t:"The championship game. Everything you have learned, with no answer buttons."},
+ {w:'trig',t:"Free throws. I was never great at those. But YOU are."},
+ {b:{type:'right',a:3,b:4,c:5,q:'c'},w:'pyth',t:"Finding the long side? Square the legs and ADD. Finding a leg? Square and SUBTRACT. Then take the square root."},
+ {b:null,w:'trig',t:"And if you spot a famous team like 3-4-5 or 5-12-13, take the shortcut. Let's win this!"}],
+ending:[
+ {bg:'temple',cast:['trig','pyth'],b:null,conf:true,w:'trig',t:"ROOKIE!!! You did it! Champions of Samos!"},
+ {w:'pyth',t:"Squares, square roots, legs and the long side. You solved them all. Even I am impressed."},
+ {w:'trig',t:"Remember that famous quote? \"Our offense is like the Pythagorean theorem. There is no answer.\""},
+ {w:'pyth',t:"There was always an answer."},
+ {w:'trig',t:"He's right. I checked the math. There IS an answer to the Pythagorean theorem..."},
+ {fx:'trophy',w:'trig',t:"...and the answer is YOU, Rookie. You're the MVP: the Most Valuable Pythagorean!"}]
+};
+
+/* ---------- question builders ---------- */
+function mk(ans, must, extra) { const set = [ans];
+  for (const v of must.concat(shuffle(extra || []))) { if (set.length >= 5) break; if (v > 0 && Number.isInteger(v) && !set.includes(v)) set.push(v); }
+  let k = 1; while (set.length < 5) { const v = ans + k; if (v > 0 && !set.includes(v)) set.push(v); k = k > 0 ? -k : -k + 1; }
+  return set.sort((x, y) => x - y); }
+const WHOLE = 'All sides are whole numbers.';
+function qIsTri(kind) {
+  const r = rnd(5, 12); let p, q;
+  if (kind === 'yes') { p = rnd(2, r - 1); q = rnd(Math.max(2, r - p + 1), r); }
+  else if (kind === 'flat') { p = rnd(1, r - 1); q = r - p; }
+  else { p = rnd(1, r - 3); q = rnd(1, r - p - 1); }
+  if (p > q) [p, q] = [q, p];
+  const v = shuffle([p, q, r]), sum = p + q;
+  return {kind:'yesno', answer:kind === 'yes', diagram:{type:'bars', v}, hintDiagram:{type:'sticks', a:p, b:q, c:r},
+    prompt:`Three passes: <b>${v[0]}</b>, <b>${v[1]}</b> and <b>${v[2]}</b>. Can they make a triangle?`,
+    hint:`Find the two SHORT passes: <b>${p}</b> and <b>${q}</b>. Add them. Is that BIGGER than <b>${r}</b>?`,
+    solution:`${p} + ${q} = ${sum}. ` + (kind === 'yes' ? `${sum} is bigger than ${r}, so they reach. <b>Triangle!</b>` : kind === 'flat' ? `${sum} is the same as ${r}, so they lie flat. A pancake is <b>not a triangle</b>.` : `${sum} is smaller than ${r}, so they can't reach. <b>Not a triangle.</b>`)};
+}
+function qLongest() { const a = rnd(2, 9), b = rnd(2, 9), s = a + b, hi = Math.max(a, b), lo = Math.min(a, b);
+  return {kind:'choice', answer:s - 1, choices:mk(s - 1, [s, s + 1, s - 2], [hi, hi - lo + 1, s + 2]), diagram:{type:'tri', l:[a, b, '?'], note:'LONGEST?'}, hintDiagram:{type:'range', a:hi, b:lo, mark:'max'},
+    prompt:`A triangle has sides <b>${a}</b> and <b>${b}</b>. ${WHOLE} What is the <b>LONGEST</b> the third side can be?`,
+    hint:`ADD the two sides: <b>${a} + ${b}</b>. The third side has to be SHORTER than that.`,
+    solution:`${a} + ${b} = ${s}. A side of ${s} would be a pancake. One less is <b>${s - 1}</b>.`}; }
+function qShortest() { const a = rnd(4, 12), b = rnd(2, a - 1), d = a - b, flip = Math.random() < 0.5;
+  return {kind:'choice', answer:d + 1, choices:mk(d + 1, [d, d + 2, d - 1], [b, a, a + b - 1, d + 3]), diagram:{type:'tri', l:flip ? [b, a, '?'] : [a, b, '?'], note:'SHORTEST?'}, hintDiagram:{type:'range', a, b, mark:'min'},
+    prompt:`A triangle has sides <b>${flip ? b : a}</b> and <b>${flip ? a : b}</b>. ${WHOLE} What is the <b>SHORTEST</b> the third side can be?`,
+    hint:`SUBTRACT: <b>${a} − ${b}</b>. The third side has to be LONGER than that.`,
+    solution:`${a} − ${b} = ${d}. A side of ${d} would be a pancake. One more is <b>${d + 1}</b>.`}; }
+function qMulti() { const a = rnd(4, 9), b = rnd(2, a - 1), d = a - b, s = a + b;
+  const inside = []; for (let i = d + 1; i < s; i++) inside.push(i);
+  const opts = new Set([d, s, d + 1, s - 1]); const mids = shuffle(inside.filter(v => !opts.has(v))); if (mids.length) opts.add(mids[0]);
+  for (const v of shuffle([s + 1, s + 2, d - 1, s + 3])) { if (opts.size >= 6) break; if (v > 0) opts.add(v); }
+  for (const v of mids.slice(1)) { if (opts.size >= 6) break; opts.add(v); }
+  const choices = [...opts].sort((x, y) => x - y), answer = choices.filter(v => v > d && v < s);
+  return {kind:'multi', answer, choices, diagram:{type:'tri', l:[a, b, '?'], note:'TAP ALL'}, hintDiagram:{type:'range', a, b},
+    prompt:`A triangle has sides <b>${a}</b> and <b>${b}</b>. Tap <b>ALL</b> the lengths the third side could be.`,
+    hint:`Subtract: ${a} − ${b} = <b>${d}</b>. Add: ${a} + ${b} = <b>${s}</b>. The third side lives BETWEEN ${d} and ${s}. Not ${d}. Not ${s}.`,
+    solution:`More than ${d} and less than ${s}. From these, that's <b>${answer.join(', ')}</b>.`}; }
+function qOne(n) { n = n || rnd(3, 12); const flip = Math.random() < 0.4;
+  return {kind:'choice', answer:n, choices:mk(n, [n - 1, n + 1, 1], [n + 2, n - 2]), diagram:{type:'tri', l:flip ? [1, n, '?'] : [n, 1, '?']}, hintDiagram:{type:'range', a:n, b:1},
+    prompt:`A triangle has sides <b>${flip ? 1 : n}</b> and <b>${flip ? n : 1}</b>. ${WHOLE} How long is the third side?`,
+    hint:`Subtract: <b>${n} − 1</b>. Add: <b>${n} + 1</b>. What whole number is BETWEEN them?`,
+    solution:`${n} − 1 = ${n - 1} and ${n} + 1 = ${n + 1}. Only <b>${n}</b> is between ${n - 1} and ${n + 1}.`}; }
+function qPerim() { const n = rnd(3, 9), ans = 2 * n + 1;
+  return {kind:'choice', answer:ans, choices:mk(ans, [2 * n, n + 1, 2 * n + 2], [2 * n - 1, n + 2, 2 * n + 3]), diagram:{type:'tri', l:[n, 1, '?'], note:'ALL THE WAY AROUND'}, hintDiagram:{type:'range', a:n, b:1},
+    prompt:`A triangle has sides <b>${n}</b> and <b>1</b>. ${WHOLE} What is the <b>perimeter</b>, the trip all the way around?`,
+    hint:`First find the third side. It is between ${n} − 1 and ${n} + 1. Then add all three sides.`,
+    solution:`The third side has to be ${n}. Around the triangle: ${n} + 1 + ${n} = <b>${ans}</b>.`}; }
+function qCount() { const b = rnd(2, 4), a = rnd(b + 1, 9), d = a - b, s = a + b, list = []; for (let i = d + 1; i < s; i++) list.push(i); const ans = list.length;
+  return {kind:'choice', answer:ans, choices:mk(ans, [ans + 1, ans - 1, ans + 2], [s, b, ans - 2, a]), diagram:{type:'tri', l:[a, b, '?'], note:'HOW MANY?'}, hintDiagram:{type:'range', a, b},
+    prompt:`A triangle has sides <b>${a}</b> and <b>${b}</b>. ${WHOLE} <b>HOW MANY</b> different lengths can the third side be?`,
+    hint:`The third side is between ${a} − ${b} and ${a} + ${b}. Count the whole numbers in between.`,
+    solution:`More than ${d} and less than ${s}: ${list.join(', ')}. That's <b>${ans}</b> lengths.`}; }
+function sqHint(n) { return n > 2 ? `${n} × ${n} means ${n} rows of ${n}. Start from ${n} × ${n - 1} = <b>${n * (n - 1)}</b>, then add one more ${n}.` : `${n} × ${n} means ${n} rows of ${n}.`; }
+function nearTable(n) { const r = []; for (let i = Math.max(1, n - 1); i <= n + 1; i++) r.push(i); return r; }
+function rootHint(s, n) { const lo2 = Math.max(1, n - 1), hi2 = n + 1;
+  return `Which number times itself makes <b>${s}</b>? ${lo2} × ${lo2} = ${lo2 * lo2} is too small. ${hi2} × ${hi2} = ${hi2 * hi2} is too big.`; }
+function rootChoices(n) { const st = Math.max(1, n - rnd(0, 4)); return [0, 1, 2, 3, 4].map(i => st + i); }
+function qSquare(n) { const s = n * n;
+  return {kind:'choice', answer:s, choices:mk(s, [n * (n - 1), n * (n + 1), 2 * n], [s + 10, s - 10, s + 1, s - 1]), diagram:{type:'sq', n}, hintDiagram:{type:'grid', n},
+    prompt:`<b>${n}²</b> means ${n} × ${n}. What is <b>${n} × ${n}</b>?`, hint:sqHint(n), solution:`${n} × ${n} = <b>${s}</b>. So ${n}² is ${s}.`}; }
+function qRoot(n) { const s = n * n;
+  return {kind:'choice', answer:n, choices:rootChoices(n), diagram:{type:'rootsq', s}, hintDiagram:{type:'rootsq', s},
+    prompt:`<b>√${s}</b> asks: what number times itself makes <b>${s}</b>?`, hint:rootHint(s, n), solution:`${n} × ${n} = ${s}. So √${s} = <b>${n}</b>.`}; }
+function stepsHtml(L, M, i) { return '<ol class="steps">' + L.map((l, k) => k < i ? `<li class="done">${l}</li>` : k === i ? `<li class="cur">${M[k]}</li>` : '').join('') + '</ol>'; }
+function guided(tr, mode) { // mode 'c' find long side, 'a'/'b' find that leg
+  const [a, b, cc] = tr, A = a * a, B = b * b, C = cc * cc, out = [];
+  if (mode === 'c') {
+    const L = [`${a} × ${a} = ${A}`, `${b} × ${b} = ${B}`, `${A} + ${B} = ${C}`, `√${C} = ${cc}`], M = [`${a} × ${a} = ?`, `${b} × ${b} = ?`, `${A} + ${B} = ?`, `√${C} = ?`];
+    const head = `Right triangle with legs <b>${a}</b> and <b>${b}</b>. Find the long side.`, dg = () => ({type:'right', a, b, c:cc, q:'c'});
+    const asks = [`Square the first leg. What is <b>${a} × ${a}</b>?`, `Square the other leg. What is <b>${b} × ${b}</b>?`, `Add the two squares. What is <b>${A} + ${B}</b>?`, `Last step! What number times itself makes <b>${C}</b>?`];
+    const ans = [A, B, C, cc], ch = [mk(A, [a * (a - 1), a * (a + 1), 2 * a], [A + 10, A + 1]), mk(B, [b * (b - 1), b * (b + 1), 2 * b], [B + 10, B - 1]), mk(C, [C - 10, C + 10, C - 1, C + 1], []), rootChoices(cc)];
+    const hints = [sqHint(a), sqHint(b), `Add the tens first, then the ones. ${A} + ${B}.`, rootHint(C, cc)];
+    const sols = [`${a} × ${a} = <b>${A}</b>.`, `${b} × ${b} = <b>${B}</b>.`, `${A} + ${B} = <b>${C}</b>.`, `${cc} × ${cc} = ${C}, so the long side is <b>${cc}</b>. ${a}-${b}-${cc} is a famous team!`];
+    for (let i = 0; i < 4; i++) out.push({kind:'choice', quick:i < 3, answer:ans[i], choices:ch[i], diagram:i === 3 ? {type:'right', a, b, c:cc, q:'c'} : dg(), hintDiagram:i < 2 ? {type:'grid', n:i ? b : a} : dg(),
+      prompt:head + stepsHtml(L, M, i) + `<span class="ask">${asks[i]}</span>`, hint:hints[i], solution:sols[i]});
+  } else {
+    const known = mode === 'a' ? b : a, hid = mode === 'a' ? a : b, K = known * known, Hh = hid * hid;
+    const L = [`${cc} × ${cc} = ${C}`, `${known} × ${known} = ${K}`, `${C} − ${K} = ${Hh}`, `√${Hh} = ${hid}`], M = [`${cc} × ${cc} = ?`, `${known} × ${known} = ?`, `${C} − ${K} = ?`, `√${Hh} = ?`];
+    const head = `Right triangle. Long side <b>${cc}</b>, one leg <b>${known}</b>. Find the hidden leg.`, dg = () => ({type:'right', a, b, c:cc, q:mode});
+    const asks = [`Square the long side. What is <b>${cc} × ${cc}</b>?`, `Square the leg you know. What is <b>${known} × ${known}</b>?`, `Take away. What is <b>${C} − ${K}</b>?`, `Last step! What number times itself makes <b>${Hh}</b>?`];
+    const ans = [C, K, Hh, hid], ch = [mk(C, [cc * (cc - 1), cc * (cc + 1), 2 * cc], [C + 10, C - 10]), mk(K, [known * (known - 1), known * (known + 1), 2 * known], [K + 10, K + 1]), mk(Hh, [Hh - 10, Hh + 10, Hh - 1, Hh + 1], []), rootChoices(hid)];
+    const hints = [sqHint(cc), sqHint(known), `Take away the tens first, then the ones. ${C} − ${K}.`, rootHint(Hh, hid)];
+    const sols = [`${cc} × ${cc} = <b>${C}</b>.`, `${known} × ${known} = <b>${K}</b>.`, `${C} − ${K} = <b>${Hh}</b>.`, `${hid} × ${hid} = ${Hh}, so the hidden leg is <b>${hid}</b>.`];
+    for (let i = 0; i < 4; i++) out.push({kind:'choice', quick:i < 3, answer:ans[i], choices:ch[i], diagram:dg(), hintDiagram:i < 2 ? {type:'grid', n:i ? known : cc} : dg(),
+      prompt:head + stepsHtml(L, M, i) + `<span class="ask">${asks[i]}</span>`, hint:hints[i], solution:sols[i]});
+  }
+  return out;
+}
+function qFamily(base, k, miss) { const a = base[0] * k, b = base[1] * k, cc = base[2] * k, team = base.join('-');
+  const tip = k === 1 ? `This is one of the two famous teams all by itself: <b>${team}</b>.` : `Look for a team! ${a}, ${b}, ${cc} is <b>${team}</b> with everybody times <b>${k}</b>.`;
+  if (miss === 'c') return {kind:'choice', answer:cc, choices:mk(cc, [a + b, cc + k, cc - k], [cc + 1, cc - 1, b + 1]), diagram:{type:'right', a, b, c:cc, q:'c'}, hintDiagram:{type:'right', a:base[0], b:base[1], c:base[2]},
+    prompt:`Right triangle with legs <b>${a}</b> and <b>${b}</b>. How long is the long side?`,
+    hint:k === 1 ? `This is a famous team. It starts ${base[0]}, ${base[1]}...` : `Look for a team! ${a} is ${base[0]} × ${k}. And ${b} is ${base[1]} × ${k}. So what is ${base[2]} × ${k}?`, solution:`${tip} The long side is <b>${cc}</b>.`};
+  return {kind:'choice', answer:b, choices:mk(b, [cc - a, b + k, b - k], [b + 1, b - 1, a + 1]), diagram:{type:'right', a, b, c:cc, q:'b'}, hintDiagram:{type:'right', a:base[0], b:base[1], c:base[2]},
+    prompt:`Right triangle. One leg is <b>${a}</b> and the long side is <b>${cc}</b>. How long is the other leg?`,
+    hint:k === 1 ? `This is a famous team: ${base[0]}, ?, ${base[2]}.` : `Look for a team! ${a} is ${base[0]} × ${k}. And ${cc} is ${base[2]} × ${k}. So what is ${base[1]} × ${k}?`, solution:`${tip} The other leg is <b>${b}</b>.`}; }
+function qHyp(tr) { const [a, b, cc] = tr;
+  return {kind:'choice', answer:cc, choices:mk(cc, [a + b, cc + 1, cc - 1], [cc + 2, b + 1]), diagram:{type:'right', a, b, c:cc, q:'c'}, hintDiagram:{type:'right', a, b, c:cc, q:'c'},
+    prompt:`Right triangle with legs <b>${a}</b> and <b>${b}</b>. How long is the long side?`,
+    hint:`Square both legs and ADD: ${a} × ${a} = <b>${a * a}</b> and ${b} × ${b} = <b>${b * b}</b>. Then find the square root.`,
+    solution:`${a * a} + ${b * b} = ${cc * cc}. And ${cc} × ${cc} = ${cc * cc}. The long side is <b>${cc}</b>.`}; }
+function qLeg(tr, mode) { const [a, b, cc] = tr, known = mode === 'a' ? b : a, hid = mode === 'a' ? a : b;
+  return {kind:'choice', answer:hid, choices:mk(hid, [cc - known, hid + 1, hid - 1], [hid + 2, known + 1]), diagram:{type:'right', a, b, c:cc, q:mode}, hintDiagram:{type:'right', a, b, c:cc, q:mode},
+    prompt:`Right triangle. Long side <b>${cc}</b>, one leg <b>${known}</b>. How long is the hidden leg?`,
+    hint:`Finding a leg? SUBTRACT. ${cc} × ${cc} = <b>${cc * cc}</b> and ${known} × ${known} = <b>${known * known}</b>. Take away, then find the square root.`,
+    solution:`${cc * cc} − ${known * known} = ${hid * hid}. And ${hid} × ${hid} = ${hid * hid}. The hidden leg is <b>${hid}</b>.`}; }
+const pad = qs => qs.map(q => q.kind === 'choice' ? Object.assign(q, {kind:'pad', quick:false}) : q);
+const T345 = [3, 4, 5], T51213 = [5, 12, 13];
+
+const LEVELS = [
+ {id:'t1', half:1, name:'Triangle or Pancake?', sub:'Can three passes make a triangle?', cut:'intro', build:() => shuffle(['yes', 'yes', 'yes', 'gap', 'flat', 'flat']).map(qIsTri)},
+ {id:'t2', half:1, name:'The Longest Pass', sub:'Longest the third side can be', cut:'longest', build:() => [1, 2, 3, 4, 5].map(qLongest)},
+ {id:'t3', half:1, name:'The Shortest Pass', sub:'Shortest the third side can be', cut:'shortest', build:() => [1, 2, 3, 4, 5].map(qShortest)},
+ {id:'t4', half:1, name:'Every Open Pass', sub:'Select all the lengths that work', cut:'between', build:() => [1, 2, 3, 4].map(qMulti)},
+ {id:'t5', half:1, name:'The Sneaky One', sub:'Sides 8 and 1... only one answer', cut:'sneaky', build:() => [qOne(8), qOne(), qPerim(), qOne(), qCount()]},
+ {id:'t6', half:1, name:'vs. The Flat Pancakes', sub:'Free throws: type the answer', cut:'boss1', boss:true, build:() => pad([qLongest(), qShortest(), qOne(), qMulti(), qPerim(), qCount(), qIsTri('flat')])},
+ {id:'p1', half:2, name:'Square Up', sub:'A number times itself', cut:'halftime', build:() => shuffle([3, 4, 5, 6, 8, 10]).slice(0, 4).concat(shuffle([12, 13])).map(qSquare)},
+ {id:'p2', half:2, name:'Root Hunt', sub:'Square roots, backwards squares', cut:'roots', build:() => shuffle([3, 4, 5, 6, 8, 10]).slice(0, 4).concat(shuffle([12, 13])).map(qRoot)},
+ {id:'p3', half:2, name:'The Long Side', sub:'Pythagoras, step by step', cut:'pyth', build:() => [].concat(guided(T345, 'c'), guided([6, 8, 10], 'c'), guided(T51213, 'c'))},
+ {id:'p4', half:2, name:'Famous Teams', sub:'3-4-5 and 5-12-13 shortcuts', cut:'teams', build:() => [qFamily(T345, 2, 'c'), qFamily(T345, 3, 'c'), qFamily(T51213, 1, 'c'), qFamily(T345, pick([4, 5]), 'b'), qFamily(T345, 10, 'c'), qFamily(T51213, 2, 'c')]},
+ {id:'p5', half:2, name:'The Missing Leg', sub:'Subtract to find a hidden leg', cut:'legs', build:() => [].concat(guided(T345, 'b'), guided([6, 8, 10], pick(['a', 'b'])), guided(T51213, pick(['a', 'b'])))},
+ {id:'p6', half:2, name:"Pythagoras' Championship", sub:'Free throws: everything you know', cut:'final', boss:true, build:() => pad([qSquare(pick([12, 13])), qRoot(pick([10, 12, 13])), qHyp([6, 8, 10]), qLeg(T345, pick(['a', 'b'])), qHyp(T51213), qFamily(T345, 3, 'c'), qLeg(T51213, pick(['a', 'b'])), qOne()])}
+];
+const OPP = {1:'Pancakes', 2:'No-Answers'};
+const unlocked = i => S.all || i === 0 || (S.stars[LEVELS[i - 1].id] || 0) > 0;
+const starStr = n => '★'.repeat(n) + '<i>' + '★'.repeat(3 - n) + '</i>';
+
+/* ---------- screens ---------- */
+const panel = $('#panel');
+let timers = [];
+const later = (fn, ms) => { const id = setTimeout(fn, ms); timers.push(id); return id; };
+function clearAll() { timers.forEach(clearTimeout); timers = []; if (typer) { clearInterval(typer); typer = null; } hush(); }
+function chrome(title, showHome) { $('#barTitle').textContent = title; $('#home').hidden = !showHome; }
+
+function showTitle() {
+  clearAll(); V = {mode:'title'}; chrome('Triangle Offense', false);
+  panel.innerHTML = `<p class="lede">Big Trig needs a rookie who knows triangles. Learn the play, beat the Flat Pancakes, then take on Pythagoras himself.</p>
+    <button class="btn big" id="start">Start the season &#9654;</button>
+    <p class="fine">Grown-ups: every game opens with a short lesson, and hints are always one tap away. Turn Voice on to have the lessons read aloud.</p>`;
+  $('#start').onclick = () => { ac(); sfx.fan(); showMap(); };
+}
+function showMap() {
+  clearAll(); V = {mode:'title'}; chrome('Season schedule', false);
+  const row = (L, i) => { const st = S.stars[L.id] || 0, un = unlocked(i);
+    return `<li><button class="game" data-i="${i}" ${un ? '' : 'disabled'}><span class="g-n">${i + 1}</span><span class="g-t"><b>${L.name}</b><small>${L.sub}</small></span>${un ? `<span class="g-s">${starStr(st)}</span>` : '<span class="g-s lock">LOCKED</span>'}</button></li>`; };
+  panel.innerHTML = `<h2 class="h">First half: the triangle rule</h2><ol class="sched">${LEVELS.map((L, i) => L.half === 1 ? row(L, i) : '').join('')}</ol>
+    <h2 class="h">Second half: Pythagoras</h2><ol class="sched">${LEVELS.map((L, i) => L.half === 2 ? row(L, i) : '').join('')}</ol>
+    ${'speechSynthesis' in window ? `<div class="vbox"><label for="vsel">Big Trig's voice (for grown-ups)</label>
+      <select id="vsel"><option value="">Best voice on this device</option></select>
+      <div class="row"><button class="btn ghost" id="vtest">Hear it</button></div>
+      <span class="fine">More natural voices can be downloaded on iPhone in Settings, Accessibility, Spoken Content, Voices, English.</span></div>` : ''}
+    <label class="unlock"><input type="checkbox" id="all" ${S.all ? 'checked' : ''}> Unlock every game (for grown-ups)</label>`;
+  panel.scrollTop = 0;
+  panel.querySelectorAll('.game').forEach(b => b.onclick = () => { ac(); sfx.tap(); startLevel(+b.dataset.i); });
+  $('#all').onchange = e => { S.all = e.target.checked; save(); showMap(); };
+  const vsel = $('#vsel');
+  if (vsel) {
+    const fill = () => { loadVoices(); const cur = S.trigVoice || '';
+      vsel.innerHTML = '<option value="">Best voice on this device</option>' + VOICES.slice().sort((a, b) => quality(b) - quality(a) || a.name.localeCompare(b.name))
+        .filter(v => quality(v) > -50).map(v => `<option value="${v.voiceURI.replace(/"/g, '&quot;')}">${v.name.replace(/</g, '&lt;')} (${v.lang})</option>`).join('');
+      vsel.value = cur; if (vsel.value !== cur) vsel.value = ''; };
+    fill(); try { speechSynthesis.addEventListener('voiceschanged', fill, {once:true}); } catch (e) {}
+    vsel.onchange = () => { S.trigVoice = vsel.value; save(); };
+    $('#vtest').onclick = () => { const was = S.voice; S.voice = true; speak("Yo, Rookie! Let's run the TRIANGLE OFFENSE. You got this!", 'trig'); S.voice = was; };
+  }
+}
+
+let typer = null;
+function runCut(id, title, done) {
+  clearAll(); const steps = CUTS[id]; let i = -1, full = '', shown = 0;
+  V = {mode:'cut', bg:'arena', cast:['trig'], board:null, fx:'', lead:'trig', typing:false, who:'trig', ty:null, conf:false, st:now()};
+  chrome(title, true);
+  panel.innerHTML = `<div class="dlg" id="dlg" role="button" tabindex="0" aria-label="Next line"><div class="who" id="dn"></div><p class="dlg-text" id="dt" aria-live="polite"></p><span class="dlg-more" id="dm" hidden>&#9660;</span></div>
+    <div class="row"><button class="btn ghost" id="skip">Skip lesson</button><span class="count" id="cnt"></span><button class="btn" id="next">Next &#9654;</button></div>`;
+  const dt = $('#dt'), dm = $('#dm');
+  const finish = () => { if (typer) { clearInterval(typer); typer = null; } shown = full.length; dt.textContent = full; V.typing = false; dm.hidden = false; };
+  const step = () => {
+    i++; if (i >= steps.length) { clearAll(); return done(); }
+    const s = steps[i];
+    if (s.bg) V.bg = s.bg; if (s.cast) V.cast = s.cast; if ('b' in s) setBoard(s.b); if (s.conf) V.conf = true;
+    V.fx = s.fx || ''; V.who = s.w; if (s.w === 'trig' || s.w === 'pyth') V.lead = s.w; V.st = now();
+    if (s.fx === 'trophy') sfx.fan(); if (s.fx === 'flash') tone(80, 0.5, 'sawtooth', 0.07, 0, -40);
+    $('#dn').textContent = NAMES[s.w] || ''; $('#cnt').textContent = (i + 1) + '/' + steps.length; $('#next').innerHTML = i === steps.length - 1 ? 'Go! &#9654;' : 'Next &#9654;';
+    full = s.t; shown = 0; dt.textContent = ''; dm.hidden = true; V.typing = true; speak(s.t, s.w);
+    if (typer) clearInterval(typer);
+    typer = setInterval(() => { shown++; dt.textContent = full.slice(0, shown); if (shown % 2 === 0 && !speaking && full[shown - 1] !== ' ') sfx.blip(s.w); if (shown >= full.length) finish(); }, 26);
+  };
+  const tap = () => { ac(); if (shown < full.length) finish(); else step(); };
+  $('#dlg').onclick = tap; $('#next').onclick = tap; $('#dlg').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); } };
+  $('#skip').onclick = () => { clearAll(); done(); };
+  step();
+}
+
+let G = null;
+function startLevel(i) { const L = LEVELS[i]; runCut(L.cut, L.name, () => startPlay(i)); }
+function startPlay(i) {
+  clearAll(); const L = LEVELS[i];
+  G = {i, L, qs:L.build(), qi:0, home:0, opp:0, miss:0};
+  V = {mode:'play', half:L.half, board:null, shot:null}; chrome(L.name, true);
+  panel.innerHTML = `<div class="score"><div class="team"><span>ROOKIE</span><b id="hs">0</b></div><div class="poss" id="poss"></div><div class="team away"><b id="os">0</b><span>${OPP[L.half].toUpperCase()}</span></div></div>
+    <div class="prompt" id="prompt"></div><div id="padbox" class="padbox" hidden></div><div class="answers" id="answers"></div>
+    <div class="row" id="tools"><button class="btn ghost" id="hint">Hint</button><button class="btn ghost" id="read">Read it to me</button></div>
+    <div class="coach" id="coach" hidden></div>`;
+  $('#hint').onclick = () => { if (G.lock) return; ac(); sfx.tap(); G.hinted = true; setBoard(G.q.hintDiagram || G.q.diagram); coach('Timeout! ' + G.q.hint); };
+  $('#read').onclick = () => { ac(); speak($('#prompt').innerHTML.replace(/<li class="done">.*?<\/li>/g, ''), 'trig'); V.talkUntil = now() + 3; };
+  if (!('speechSynthesis' in window)) $('#read').hidden = true;
+  renderQ();
+}
+function coach(html, btn, fn, pts) {
+  const el = $('#coach'); el.hidden = false; el.className = pts ? 'coach win' : 'coach';
+  el.innerHTML = (pts ? `<div class="okbar">&#10003; Correct! +${pts} point${pts > 1 ? 's' : ''}</div>` : '') + `<div class="who">Big Trig</div><p>${html}</p>` + (btn ? `<button class="btn" id="go">${btn}</button>` : '');
+  V.talkUntil = now() + 1.6; speak(html, 'trig');
+  if (btn) $('#go').onclick = () => { ac(); sfx.tap(); fn(); };
+  later(() => { try { el.scrollIntoView({block:'nearest', behavior:RM ? 'auto' : 'smooth'}); } catch (e) {} }, 30);
+}
+function renderQ() {
+  const q = G.q = G.qs[G.qi]; G.tries = 0; G.hinted = false; G.revealed = false; G.lock = false; G.sel = new Set(); G.typed = ''; G.wrong = new Set(); G.done = false;
+  hush(); setBoard(q.diagram);
+  $('#hs').textContent = G.home; $('#os').textContent = G.opp; $('#poss').textContent = 'PLAY ' + (G.qi + 1) + '/' + G.qs.length;
+  $('#prompt').className = 'prompt'; $('#prompt').innerHTML = q.prompt; $('#coach').hidden = true; $('#tools').hidden = false; panel.scrollTop = 0;
+  drawAnswers();
+}
+function drawAnswers() {
+  const q = G.q, box = $('#answers'), pb = $('#padbox'); pb.hidden = q.kind !== 'pad';
+  const ABC = 'ABCDEF';
+  const one = v => G.done ? (v === q.answer ? 'yes' : 'dim') : ((G.wrong.has(v) ? 'no' : '') + (G.revealed && v === q.answer ? ' yes' : ''));
+  const off = v => (G.done || G.wrong.has(v)) ? 'disabled' : '';
+  pb.className = 'padbox';
+  if (q.kind === 'yesno') {
+    box.className = 'answers c2';
+    box.innerHTML = [[true, 'TRIANGLE'], [false, 'NOT A TRIANGLE']].map(([v, l]) => `<button class="ans word ${one(v)}" data-v="${v}" ${off(v)}>${l}</button>`).join('');
+    box.querySelectorAll('.ans').forEach(b => b.onclick = () => answer(b.dataset.v === 'true'));
+  } else if (q.kind === 'choice') {
+    box.className = 'answers c5';
+    box.innerHTML = q.choices.map((v, k) => `<button class="ans ${one(v)}" data-v="${v}" ${off(v)}><small>${ABC[k]}</small>${v}</button>`).join('');
+    box.querySelectorAll('.ans').forEach(b => b.onclick = () => answer(+b.dataset.v));
+  } else if (q.kind === 'multi') {
+    box.className = 'answers c3';
+    box.innerHTML = q.choices.map((v, k) => `<button class="ans ${(G.done || G.revealed) && q.answer.includes(v) ? 'yes' : G.done ? 'dim' : ''}" data-v="${v}" aria-pressed="${!G.done && G.sel.has(v)}" ${G.done ? 'disabled' : ''}><small>${ABC[k]}</small>${v}</button>`).join('') + (G.done ? '' : `<button class="btn shoot" id="shoot">Shoot! &#9654;</button>`);
+    box.querySelectorAll('.ans').forEach(b => b.onclick = () => { if (G.lock) return; ac(); sfx.tap(); const v = +b.dataset.v; G.sel.has(v) ? G.sel.delete(v) : G.sel.add(v); b.setAttribute('aria-pressed', G.sel.has(v)); });
+    if (!G.done) $('#shoot').onclick = () => answer(null);
+  } else {
+    box.className = 'answers c6';
+    if (G.done) { pb.className = 'padbox ok'; pb.innerHTML = `<small>YOUR ANSWER</small><span>${q.answer} &#10003;</span>`; box.innerHTML = ''; return; }
+    pb.innerHTML = `<small>FREE THROW</small><span>${G.typed || '_'}</span>`;
+    box.innerHTML = ['1', '2', '3', '4', '5', 'del', '6', '7', '8', '9', '0', 'go'].map(k => `<button class="ans key ${k === 'go' ? 'go' : ''}" data-k="${k}" aria-label="${k === 'del' ? 'Delete' : k === 'go' ? 'Shoot' : k}">${k === 'del' ? '&#9003;' : k === 'go' ? 'SHOOT' : k}</button>`).join('');
+    box.querySelectorAll('.ans').forEach(b => b.onclick = () => { if (G.lock) return; ac(); const k = b.dataset.k;
+      if (k === 'go') { if (G.typed) answer(+G.typed); return; } sfx.tap(); if (k === 'del') G.typed = G.typed.slice(0, -1); else if (G.typed.length < 3) G.typed += k;
+      pb.innerHTML = `<small>FREE THROW</small><span>${G.typed || '_'}</span>`; });
+  }
+}
+function answer(val) {
+  if (G.lock) return; ac(); const q = G.q; let ok;
+  if (q.kind === 'multi') { if (!G.sel.size) return; ok = G.sel.size === q.answer.length && q.answer.every(v => G.sel.has(v)); } else ok = val === q.answer;
+  G.lock = true; hush(); $('#coach').hidden = true;
+  if (ok) { G.done = true; $('#tools').hidden = true; $('#prompt').classList.add('done'); } else if (q.kind === 'choice' || q.kind === 'yesno') G.wrong.add(val);
+  drawAnswers();
+  const pts = ok ? (G.revealed ? 1 : (G.tries === 0 && !G.hinted ? 3 : 2)) : 0;
+  V.shot = {t0:now(), ok, pts}; sfx.shot(); ok ? sfx.ok() : sfx.bad();
+  later(() => {
+    V.shot = null;
+    if (ok) { G.home += pts; $('#hs').textContent = G.home;
+      if (q.quick) return next();
+      box_lock(); $('#tools').hidden = true;
+      coach(pick(['Swish!', 'Bucket!', 'Nothing but net!', "That's my Rookie!", 'Money!', 'Count it!']) + ' ' + q.solution, G.qi === G.qs.length - 1 ? 'Final buzzer &#9654;' : 'Next play &#9654;', next, pts);
+    } else { G.tries++; G.miss++; G.opp += 2; $('#os').textContent = G.opp; G.lock = false; setBoard(q.hintDiagram || q.diagram);
+      if (q.kind === 'multi') { const bad = [...G.sel].filter(v => !q.answer.includes(v)); var extra = bad.length ? `<b>${bad.join(' and ')}</b> can't work. ` : 'You missed some that work. '; G.sel = new Set(); }
+      else if (q.kind === 'pad') G.typed = ''; else G.wrong.add(val);
+      if (G.tries >= 2) { G.revealed = true; if (q.kind === 'multi') G.sel = new Set(q.answer);
+        coach("Let's draw it up together. " + q.solution + (q.kind === 'pad' ? ' Now type it in.' : q.kind === 'multi' ? ' I picked them for you. Hit SHOOT.' : ' Now tap the right answer.')); }
+      else { G.hinted = true; coach('Blocked! ' + (extra || '') + q.hint); }
+      drawAnswers();
+    }
+  }, RM ? 700 : 1450);
+}
+function box_lock() { $('#answers').querySelectorAll('button').forEach(b => { b.disabled = true; }); }
+function next() { G.qi++; if (G.qi >= G.qs.length) return finishLevel(); renderQ(); }
+function finishLevel() {
+  clearAll(); const L = G.L, win = G.home > G.opp, stars = !win ? 0 : G.miss === 0 ? 3 : G.miss <= 2 ? 2 : 1, last = G.i === LEVELS.length - 1;
+  if (win && stars > (S.stars[L.id] || 0)) { S.stars[L.id] = stars; save(); }
+  V = {mode:'result', win, stars}; chrome(L.name, true); if (win) sfx.fan(); else sfx.bad();
+  const line = !win ? `The ${OPP[L.half]} got us this time. No sweat. Even I miss free throws. Check the hints and run it back!`
+    : stars === 3 ? 'A perfect game! Not one miss. You are making this look easy.' : stars === 2 ? 'That is a WIN! Clean up a couple of misses and you get all three stars.' : 'We got the win! Play it again and go for more stars.';
+  panel.innerHTML = `<p class="final">Final score<br><b>Rookie ${G.home}</b> &middot; ${OPP[L.half]} ${G.opp}</p><div class="bigstars" aria-label="${stars} of 3 stars">${starStr(stars)}</div>
+    <div class="coach"><div class="who">Big Trig</div><p>${line}</p></div>
+    <div class="row"><button class="btn ghost" id="again">${win ? 'Play again' : 'Run it back'}</button>${win ? `<button class="btn" id="nx">${last ? 'Trophy time &#9654;' : 'Next game &#9654;'}</button>` : ''}</div>`;
+  speak(line, 'trig');
+  $('#again').onclick = () => { ac(); startPlay(G.i); };
+  if (win) $('#nx').onclick = () => { ac(); last ? runCut('ending', 'Champions', showEnd) : startLevel(G.i + 1); };
+}
+function showEnd() {
+  clearAll(); V = {mode:'end'}; chrome('Champions', true); sfx.fan();
+  const total = LEVELS.reduce((s, L) => s + (S.stars[L.id] || 0), 0);
+  panel.innerHTML = `<p class="final"><b>MVP</b><br>Most Valuable Pythagorean</p><div class="bigstars">${total}<span style="font-size:22px"> / ${LEVELS.length * 3} ★</span></div>
+    <div class="coach"><div class="who">Big Trig</div><p>There IS an answer to the Pythagorean theorem. It's you. ${total < LEVELS.length * 3 ? 'Now go back and grab the stars you missed!' : 'And a perfect season on top of it!'}</p></div>
+    <button class="btn big" id="back">Back to the schedule</button>`;
+  $('#back').onclick = () => { ac(); showMap(); };
+}
+
+/* ---------- chrome buttons ---------- */
+const syncChips = () => { $('#sfx').setAttribute('aria-pressed', S.sfx); $('#sfx').textContent = S.sfx ? 'Sound on' : 'Sound off'; $('#voice').setAttribute('aria-pressed', S.voice); $('#voice').textContent = S.voice ? 'Voice on' : 'Voice off'; };
+$('#sfx').onclick = () => { S.sfx = !S.sfx; save(); syncChips(); if (S.sfx) { ac(); sfx.tap(); } };
+$('#voice').onclick = () => { S.voice = !S.voice; if (!S.voice) hush(); save(); syncChips(); };
+$('#home').onclick = () => { ac(); showMap(); };
+if (!('speechSynthesis' in window)) $('#voice').hidden = true; else { try { speechSynthesis.getVoices(); } catch (e) {} }
+syncChips();
+
+window.__TO = { // debug hooks for testing
+ LEVELS, CUTS, go:(m, a) => ({title:showTitle, map:showMap, level:startLevel, play:startPlay, end:showEnd, cut:(id) => runCut(id, 'Lesson', showMap)})[m](a), state:() => ({G, V})};
+const boot = () => { showTitle(); requestAnimationFrame(frame); };
+boot();
+if ('serviceWorker' in navigator && location.protocol === 'https:') { window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); }); }
+})();
+</script>
+</body>
+</html>
