@@ -31,19 +31,37 @@ schedule unlocks every game.
 ## Install on iPhone or iPad
 
 Open the link in **Safari**, tap **Share**, then **Add to Home Screen**. The game runs
-full screen and works offline after the first visit. Progress is saved on the device.
+full screen. On first launch it downloads every voice clip in the background (about
+3.6 MB), and after that it plays fully offline. Progress is saved on the device. The
+schedule screen shows when all the clips are saved.
 
-## Voice
+## Voices
 
-Narration uses the device's built-in speech voices. The game picks the most natural
-English voice it can find, and a grown-up can choose a different one for Big Trig at the
-bottom of the season schedule. On iPhone, extra natural-sounding voices can be downloaded
-in Settings → Accessibility → Spoken Content → Voices → English.
+Lessons, Big Trig's reactions and the result screens are recorded with Microsoft neural
+voices through [edge-tts](https://github.com/rany2/edge-tts):
+
+- **Big Trig:** `en-US-AndrewMultilingualNeural`, pitch −10 Hz, then resampled to 85% for
+  a bigger, slower voice
+- **Pythagoras:** `el-GR-NestorasNeural` (Greek) at −3% rate
+- **Flat Pancake:** `en-US-EmmaMultilingualNeural`, resampled up to 112%
+
+Questions and worked solutions change every game, so the device's speech voice reads
+those. A grown-up can switch all narration to device voices (works offline with no
+download) at the bottom of the season schedule.
+
+To change a line, edit it in `index.html` (`CUTS` for lessons, `LINES` for Big Trig's
+other lines) and re-record. Only changed lines are re-recorded:
+
+```
+pip install edge-tts      # needs ffmpeg and node on PATH
+python3 tools/record.py
+```
 
 ## Files
 
 Everything is static: `index.html` (the whole game), `sw.js` (offline cache),
-`manifest.webmanifest`, `icons/` and `fonts/`. No build step.
+`manifest.webmanifest`, `audio/` (recordings plus `manifest.json`), `icons/` and `fonts/`.
+`tools/` holds the recording script. No build step.
 
 Fonts: [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) and
 [Atkinson Hyperlegible](https://fonts.google.com/specimen/Atkinson+Hyperlegible),

@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Tri Offense">
+<meta name="apple-mobile-web-app-title" content="Triangle Offense">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -213,17 +213,14 @@ function sayable(h) {
   return h.replace(/<[^>]+>/g, ' ').replace(/=\s*\?/g, ' equals what').replace(/√\s*(\d+)/g, 'the square root of $1').replace(/(\d)²/g, '$1 squared')
     .replace(/×/g, ' times ').replace(/−/g, ' minus ').replace(/\+/g, ' plus ').replace(/=/g, ' equals ').replace(/(\d)-(?=\d)/g, '$1, ').replace(/\s+/g, ' ').trim();
 }
-/* Recorded narration (Microsoft neural voices via edge-tts). Lines without a recording fall back to device speech. */
-const REC_TRIG = [['deep', 'Big'], ['deeper', 'Bigger'], ['deepest', 'Biggest'], ['andrew', 'Original pitch']];
-const REC_PYTH = [['nestoras', 'Nestoras (Greek)']];
-const RECORDED = {trig:{'intro-0':1}, pyth:{'roots-0':1}};
+/* Recorded narration (Microsoft neural voices via edge-tts, see tools/record.py).
+   Clips load only when a line plays; the next line is prefetched. Dynamic text
+   (questions, worked solutions) always uses the device voice. */
+const RECORDED = {trig:1, pyth:1, cake:1};
 let clip = null;
-function recPath(who, key) {
-  if (!key || !RECORDED[who] || !RECORDED[who][key]) return null;
-  if (who === 'trig') { const tv = (S.trigVoice && (!S.trigVoice.startsWith('rec:') || REC_TRIG.some(([k]) => 'rec:' + k === S.trigVoice))) ? S.trigVoice : 'rec:deeper'; if (!tv.startsWith('rec:')) return null; return `audio/trig-${tv.slice(4)}-${key}.mp3`; }
-  if (who === 'pyth') { const pv = REC_PYTH.some(([k]) => k === S.pythVoice) ? S.pythVoice : 'nestoras'; return `audio/pyth-${pv}-${key}.mp3`; }
-  return `audio/${who}-${key}.mp3`;
-}
+const recordedMode = () => !S.trigVoice || S.trigVoice.startsWith('rec:');
+function recPath(who, key) { return key && RECORDED[who] && recordedMode() ? `audio/${who}/${key}.mp3` : null; }
+function prefetch(path) { if (!path || (window.AUDIO_DATA && window.AUDIO_DATA[path])) return; try { fetch(path, {priority:'low'}).catch(() => {}); } catch (e) {} }
 function say(text, who, key) {
   const path = recPath(who, key);
   if (path && S.voice) {
@@ -231,7 +228,8 @@ function say(text, who, key) {
     try {
       clip = clip || new Audio();
       clip.src = (window.AUDIO_DATA && window.AUDIO_DATA[path]) || path;
-      speaking = true; clip.onended = () => { speaking = false; }; clip.onerror = () => { speaking = false; };
+      let started = false; speaking = true; clip.onplaying = () => { started = true; };
+      clip.onended = () => { speaking = false; }; clip.onerror = () => { speaking = false; if (!started) speak(text, who); };
       const pr = clip.play(); if (pr && pr.catch) pr.catch(() => { speaking = false; speak(text, who); });
       return;
     } catch (e) {}
@@ -614,83 +612,83 @@ function frame(ts) {
 const NAMES = {trig:'Big Trig', pyth:'Pythagoras', cake:'Flat Pancake'};
 const CUTS = {
 intro:[
- {bg:'arena',cast:['trig'],b:null,fx:'tall',w:'trig',t:"Yo, Rookie! Up here. No, HIGHER. Hang on, let me duck."},
- {w:'trig',t:"There we go. I'm BIG TRIG, center for the Samos Triangles. Seven feet of pure geometry."},
- {w:'trig',t:"Our best play is the TRIANGLE OFFENSE. Three players. Three passes. One triangle."},
- {w:'trig',t:"But here's the secret. Not every three passes can make a triangle!"},
- {b:{type:'sticks',a:3,b:4,c:6},w:'trig',t:"Watch the board. Long pass on the floor: 6. The short passes, 3 and 4, swing in... and they TOUCH. Triangle!"},
- {b:{type:'sticks',a:2,b:3,c:7},w:'trig',t:"Now 2 and 3 over a long side of 7. They swing down... and they can't reach each other. No triangle!"},
- {b:{type:'sticks',a:3,b:4,c:7},w:'trig',t:"And 3 and 4 over 7? Well, 3 + 4 is exactly 7. They lie down flat. That's not a triangle. That's a PANCAKE."},
- {w:'trig',t:"So here's the rule. Add the two SHORT sides. They must be BIGGER than the long side. Not the same. Bigger!"},
- {b:null,w:'trig',t:"Three points if you get it on the first try. Let's hoop!"}],
+ {bg:'arena',cast:['trig'],b:null,fx:'tall',w:'trig',t:"Ayy, Rookie! Up here, up here. Nah, HIGHER! Hold up, lemme duck down."},
+ {w:'trig',t:"There we go! They call me BIG TRIG. Center for the Samos Triangles. Seven feet of pure geometry, baby!"},
+ {w:'trig',t:"Our signature play? The TRIANGLE OFFENSE. Three players. Three passes. One triangle. Boom!"},
+ {w:'trig',t:"But check it, here's the secret. Not every three passes can make a triangle!"},
+ {b:{type:'sticks',a:3,b:4,c:6},w:'trig',t:"Eyes on the board. Long pass on the floor: 6. Short passes, 3 and 4, swing on in... and they TOUCH. Triangle! Let's go!"},
+ {b:{type:'sticks',a:2,b:3,c:7},w:'trig',t:"Now 2 and 3 over a long side of 7. They swing down... and they can't even reach each other. No triangle!"},
+ {b:{type:'sticks',a:3,b:4,c:7},w:'trig',t:"And 3 and 4 over 7? Well, 3 + 4 is exactly 7. They lie down flat. That's no triangle. That's a PANCAKE!"},
+ {w:'trig',t:"So here's the rule, Rookie. Add the two SHORT sides. They gotta be BIGGER than the long side. Not the same. BIGGER!"},
+ {b:null,w:'trig',t:"Get it on the first try with no hint, that's three points. Now let's HOOP!"}],
 longest:[
- {bg:'arena',cast:['trig'],b:null,w:'trig',t:"New play. Coach gives you two sides, and YOU find the third."},
- {b:{type:'range',a:5,b:3,mark:'max'},w:'trig',t:"Sides 5 and 3. Add them: 5 + 3 = 8. If the third side were 8, we'd get... a pancake."},
- {w:'trig',t:"So the third side has to be SHORTER than 8. The longest whole number? 7!"},
- {b:null,w:'trig',t:"Big Trig's rule for the LONGEST side: ADD, THEN TAKE AWAY 1."}],
+ {bg:'arena',cast:['trig'],b:null,w:'trig',t:"New play! I give you two sides, and YOU find the third."},
+ {b:{type:'range',a:5,b:3,mark:'max'},w:'trig',t:"Sides 5 and 3. Add 'em up: 5 + 3 = 8. If the third side was 8, we'd get... a pancake. Nope!"},
+ {w:'trig',t:"So the third side's gotta be SHORTER than 8. Longest whole number? 7! Easy money."},
+ {b:null,w:'trig',t:"Big Trig's rule for the LONGEST side: ADD, THEN TAKE AWAY 1. Say it with me!"}],
 shortest:[
- {bg:'arena',cast:['trig'],b:null,w:'trig',t:"Now flip it. What is the SHORTEST the third side can be?"},
+ {bg:'arena',cast:['trig'],b:null,w:'trig',t:"Now we flip it. What's the SHORTEST the third side can be?"},
  {b:{type:'sticks',a:3,b:2,c:5},w:'trig',t:"Sides 5 and 3. Subtract: 5 − 3 = 2. Try a third side of 2. Then 3 + 2 = 5. Pancake again!"},
- {b:{type:'range',a:5,b:3,mark:'min'},w:'trig',t:"So the third side has to be LONGER than 2. The shortest whole number? 3!"},
+ {b:{type:'range',a:5,b:3,mark:'min'},w:'trig',t:"So the third side's gotta be LONGER than 2. Shortest whole number? 3! You got this."},
  {b:null,w:'trig',t:"Big Trig's rule for the SHORTEST side: SUBTRACT, THEN ADD 1."}],
 between:[
- {bg:'arena',cast:['trig'],b:{type:'range',a:5,b:3},w:'trig',t:"Put both rules together. Sides 5 and 3: the third side lives BETWEEN 2 and 8."},
- {w:'trig',t:"Not 2. Not 8. Those are the pancakes. Everything in between is good: 3, 4, 5, 6 and 7."},
- {b:null,w:'trig',t:"I'll show you a bunch of lengths. Tap EVERY one that works. Then hit SHOOT!"}],
+ {bg:'arena',cast:['trig'],b:{type:'range',a:5,b:3},w:'trig',t:"Now put both rules together. Sides 5 and 3: the third side lives BETWEEN 2 and 8."},
+ {w:'trig',t:"Not 2. Not 8. Those are pancakes. Everything in between is money: 3, 4, 5, 6 and 7."},
+ {b:null,w:'trig',t:"I'm gonna show you a bunch of lengths. Tap EVERY one that works. Then hit SHOOT!"}],
 sneaky:[
- {bg:'arena',cast:['trig'],b:{type:'tri',l:[8,1,'?']},w:'trig',t:"Time for the sneaky one. Sides 8 and 1. Every side is a whole number. How long is the third side?"},
- {b:{type:'range',a:8,b:1},w:'trig',t:"Subtract: 8 − 1 = 7. Add: 8 + 1 = 9. The third side is between 7 and 9."},
- {w:'trig',t:"What whole number is between 7 and 9? Only 8! There is just ONE answer."},
- {b:null,w:'trig',t:"When one side is 1, the third side copies the big side. Sneaky!"}],
+ {bg:'arena',cast:['trig'],b:{type:'tri',l:[8,1,'?']},w:'trig',t:"Ooh, time for the sneaky one. Sides 8 and 1. Every side's a whole number. How long is that third side?"},
+ {b:{type:'range',a:8,b:1},w:'trig',t:"Subtract: 8 − 1 = 7. Add: 8 + 1 = 9. So the third side's between 7 and 9."},
+ {w:'trig',t:"What whole number's between 7 and 9? Only 8! Just ONE answer. Sneaky, right?"},
+ {b:null,w:'trig',t:"When one side is 1, the third side copies the big side. Remember that one, Rookie!"}],
 boss1:[
  {bg:'arena',cast:['trig','cake'],b:null,w:'cake',t:"We are the FLAT PANCAKES. Nobody gets a shot over us. We are VERY flat."},
- {w:'trig',t:"Big game, Rookie. No answer buttons this time. These are FREE THROWS. You type the number yourself."},
- {b:{type:'range',a:6,b:2},w:'trig',t:"Remember the play. The third side is MORE than the difference and LESS than the sum."},
+ {w:'trig',t:"Big game, Rookie! No answer buttons this time. These are FREE THROWS. You type the number yourself."},
+ {b:{type:'range',a:6,b:2},w:'trig',t:"Remember the play. The third side's MORE than the difference and LESS than the sum."},
  {b:null,w:'trig',t:"Now go get that syrup!"}],
 halftime:[
- {bg:'arena',cast:['trig'],b:null,w:'trig',t:"HALFTIME! You flattened the Flat Pancakes. I mean... they were already flat. But still!"},
- {w:'trig',t:"The second half is all about the Pythagorean theorem. A real-life basketball legend, Shaquille O'Neal, once said something famous about it."},
+ {bg:'arena',cast:['trig'],b:null,w:'trig',t:"HALFTIME! You flattened the Flat Pancakes! I mean... they were already flat. But STILL!"},
+ {w:'trig',t:"Second half, we're talking the Pythagorean theorem. And real-life hoops legend Shaquille O'Neal once said something famous about it."},
  {fx:'quote',w:'trig',t:"\"Our offense is like the Pythagorean theorem. There is no answer.\" That's what Shaq said!"},
- {w:'trig',t:"No answer?! Then how do we win the second half? I guess we just... go home."},
+ {w:'trig',t:"No answer?! Then how we supposed to win the second half? Guess we just... go home."},
  {bg:'temple',cast:['trig','pyth'],fx:'flash',w:'pyth',t:"AHEM. I am Pythagoras of Samos. And my theorem most certainly HAS an answer."},
- {w:'trig',t:"Whoa! Pythagoras! Our team is named after YOUR island!"},
+ {w:'trig',t:"Whoa, whoa! PYTHAGORAS?! Our team's named after YOUR island!"},
  {w:'pyth',t:"To find the answer, first you need SQUARE numbers. A square number is a number times itself."},
  {b:{type:'grid',n:3,show:true},w:'pyth',t:"3 rows of 3 make a perfect square. 3 × 3 = 9. We write it like this: 3². Say it: three squared."},
  {b:{type:'grid',n:5,show:true},w:'pyth',t:"5 rows of 5. That is 5 × 5 = 25. So 5² is 25."},
- {b:null,w:'trig',t:"Heads up, Rookie. The other team this half is the NO-ANSWERS. They block shots with a giant question mark."},
+ {b:null,w:'trig',t:"Heads up, Rookie. Other team this half is the NO-ANSWERS. They block shots with a giant question mark. Don't let 'em!"},
  {w:'pyth',t:"Show me your squares!"}],
 roots:[
  {bg:'temple',cast:['trig','pyth'],b:null,w:'pyth',t:"Now go backwards. I give you the square. You find the number that made it."},
  {b:{type:'rootsq',s:25},w:'pyth',t:"This sign is a SQUARE ROOT. √25 asks: what number times itself makes 25?"},
  {b:{type:'grid',n:5,show:true},w:'pyth',t:"5 × 5 = 25. So the square root of 25 is 5."},
- {b:null,w:'trig',t:"Square root! Like a carrot, but square."},
+ {b:null,w:'trig',t:"Square root! Like a carrot... but SQUARE!"},
  {w:'pyth',t:"...No."}],
 pyth:[
  {bg:'temple',cast:['trig','pyth'],b:{type:'right',a:3,b:4,c:5,names:true},w:'pyth',t:"Behold, a RIGHT triangle. It has one square corner, just like the corner of the court."},
  {w:'pyth',t:"The two sides that touch the square corner are the LEGS. The long slanted side is the HYPOTENUSE."},
- {w:'trig',t:"Hypotenuse! That's what they call me under the basket. The Big Hypotenuse."},
+ {w:'trig',t:"Hypotenuse! That's what they call me under the basket. The BIG Hypotenuse!"},
  {b:{type:'squares345',stage:1},w:'pyth',t:"Build a square on each leg. Leg 3 makes 3 × 3 = 9 tiles. Leg 4 makes 4 × 4 = 16 tiles."},
  {b:{type:'squares345',stage:2},w:'pyth',t:"Now the big square on the long side. It has exactly 9 + 16 = 25 tiles. Always. That is my theorem!"},
  {b:{type:'squares345',stage:3},w:'pyth',t:"25 tiles means the long side is √25. And √25 = 5. The long side is 5!"},
- {b:null,w:'trig',t:"Square, square, add, square root. I'll walk you through it one step at a time."}],
+ {b:null,w:'trig',t:"Square, square, add, square root. I got you, Rookie. One step at a time."}],
 teams:[
- {bg:'arena',cast:['trig'],b:{type:'right',a:3,b:4,c:5},w:'trig',t:"3, 4, 5 is a famous TEAM. Mathematicians call it a Pythagorean triple."},
+ {bg:'arena',cast:['trig'],b:{type:'right',a:3,b:4,c:5},w:'trig',t:"Check it: 3, 4, 5 is a famous TEAM. Math folks call it a Pythagorean triple."},
  {b:{type:'right',a:6,b:8,c:10},w:'trig',t:"Double everybody: 6, 8, 10. Still a right triangle!"},
- {b:{type:'right',a:9,b:12,c:15},w:'trig',t:"Triple everybody: 9, 12, 15. Still works! You get to skip all the squaring."},
- {b:{type:'right',a:5,b:12,c:13},w:'trig',t:"Another famous team: 5, 12, 13. Remember these two teams and you can spot the answer fast."},
- {b:null,w:'trig',t:"Find the team, and you've found the answer."}],
+ {b:{type:'right',a:9,b:12,c:15},w:'trig',t:"Triple everybody: 9, 12, 15. Still works! No squaring needed. That's a shortcut, baby!"},
+ {b:{type:'right',a:5,b:12,c:13},w:'trig',t:"Another famous team: 5, 12, 13. Learn these two teams and you'll spot the answer FAST."},
+ {b:null,w:'trig',t:"Find the team, find the answer. Let's ball!"}],
 legs:[
  {bg:'temple',cast:['trig','pyth'],b:{type:'right',a:3,b:4,c:5,q:'b'},w:'pyth',t:"Sometimes I hide a LEG instead of the long side."},
  {w:'pyth',t:"Long side 5, one leg 3. Start with the BIG square: 5 × 5 = 25. Take away the leg square: 3 × 3 = 9."},
  {w:'pyth',t:"25 − 9 = 16. And √16 = 4. The hidden leg is 4."},
- {b:null,w:'trig',t:"Easy to remember. Finding the long side? ADD. Finding a leg? SUBTRACT."}],
+ {b:null,w:'trig',t:"Easy way to remember it. Finding the long side? ADD. Finding a leg? SUBTRACT."}],
 final:[
  {bg:'temple',cast:['trig','pyth'],b:null,w:'pyth',t:"The championship game. Everything you have learned, with no answer buttons."},
- {w:'trig',t:"Free throws. I was never great at those. But YOU are."},
+ {w:'trig',t:"Free throws. Real talk? I was never great at those. But YOU are!"},
  {b:{type:'right',a:3,b:4,c:5,q:'c'},w:'pyth',t:"Finding the long side? Square the legs and ADD. Finding a leg? Square and SUBTRACT. Then take the square root."},
- {b:null,w:'trig',t:"And if you spot a famous team like 3-4-5 or 5-12-13, take the shortcut. Let's win this!"}],
+ {b:null,w:'trig',t:"And if you spot a famous team like 3-4-5 or 5-12-13, take the shortcut. Let's win this thing!"}],
 ending:[
- {bg:'temple',cast:['trig','pyth'],b:null,conf:true,w:'trig',t:"ROOKIE!!! You did it! Champions of Samos!"},
+ {bg:'temple',cast:['trig','pyth'],b:null,conf:true,w:'trig',t:"ROOKIE!!! You DID it! Champions of Samos! Let's GOOO!"},
  {w:'pyth',t:"Squares, square roots, legs and the long side. You solved them all. Even I am impressed."},
  {w:'trig',t:"Remember that famous quote? \"Our offense is like the Pythagorean theorem. There is no answer.\""},
  {w:'pyth',t:"There was always an answer."},
@@ -846,11 +844,12 @@ function showMap() {
     return `<li><button class="game" data-i="${i}" ${un ? '' : 'disabled'}><span class="g-n">${i + 1}</span><span class="g-t"><b>${L.name}</b><small>${L.sub}</small></span>${un ? `<span class="g-s">${starStr(st)}</span>` : '<span class="g-s lock">LOCKED</span>'}</button></li>`; };
   panel.innerHTML = `<h2 class="h">First half: the triangle rule</h2><ol class="sched">${LEVELS.map((L, i) => L.half === 1 ? row(L, i) : '').join('')}</ol>
     <h2 class="h">Second half: Pythagoras</h2><ol class="sched">${LEVELS.map((L, i) => L.half === 2 ? row(L, i) : '').join('')}</ol>
-    ${'speechSynthesis' in window ? `<div class="vbox"><label for="vsel">Big Trig's voice (for grown-ups)</label>
+    ${'speechSynthesis' in window ? `<div class="vbox"><label for="vsel">Narration (for grown-ups)</label>
       <select id="vsel"></select>
       <div class="row"><button class="btn ghost" id="vtest">Hear it</button></div>
       <div class="row"><button class="btn ghost" id="ptest">Hear Pythagoras</button></div>
-      <span class="fine">Only the first lesson line is recorded so far. Other lines use the device voice. More natural device voices can be downloaded on iPhone in Settings, Accessibility, Spoken Content, Voices, English.</span></div>` : ''}
+      <span class="fine" id="offline"></span>
+      <span class="fine">Lessons and Big Trig's reactions are recorded. Questions and worked answers are read by the device voice. More natural device voices can be downloaded on iPhone in Settings, Accessibility, Spoken Content, Voices, English.</span></div>` : ''}
     <label class="unlock"><input type="checkbox" id="all" ${S.all ? 'checked' : ''}> Unlock every game (for grown-ups)</label>`;
   panel.scrollTop = 0;
   panel.querySelectorAll('.game').forEach(b => b.onclick = () => { ac(); sfx.tap(); startLevel(+b.dataset.i); });
@@ -858,14 +857,15 @@ function showMap() {
   const vsel = $('#vsel');
   if (vsel) {
     const fill = () => { loadVoices(); const cur = S.trigVoice || '';
-      vsel.innerHTML = '<optgroup label="Recorded voices (trial)">' + REC_TRIG.map(([k, n]) => `<option value="rec:${k}">${n} (recorded)</option>`).join('') + '</optgroup>'
-        + '<optgroup label="Device voices"><option value="dev:">Best voice on this device</option>' + VOICES.slice().sort((a, b) => quality(b) - quality(a) || a.name.localeCompare(b.name))
+      vsel.innerHTML = '<option value="rec:big">Recorded voices (needs internet the first time)</option>'
+        + '<optgroup label="Device voices (work offline)"><option value="dev:">Best voice on this device</option>' + VOICES.slice().sort((a, b) => quality(b) - quality(a) || a.name.localeCompare(b.name))
         .filter(v => quality(v) > -50).map(v => `<option value="${v.voiceURI.replace(/"/g, '&quot;')}">${v.name.replace(/</g, '&lt;')} (${v.lang})</option>`).join('');
-      vsel.value = cur || 'rec:deeper'; if (!vsel.value) vsel.value = 'rec:deeper'; };
+      vsel.value = (!cur || cur.startsWith('rec:')) ? 'rec:big' : cur; if (!vsel.value) vsel.value = 'rec:big'; };
     fill(); try { speechSynthesis.addEventListener('voiceschanged', fill, {once:true}); } catch (e) {}
     vsel.onchange = () => { S.trigVoice = vsel.value; save(); };
-    $('#ptest').onclick = () => { const was = S.voice; S.voice = true; say('Now go backwards. I give you the square. You find the number that made it.', 'pyth', 'roots-0'); S.voice = was; };
-    $('#vtest').onclick = () => { const was = S.voice; S.voice = true; say("Yo, Rookie! Up here. No, HIGHER. Hang on, let me duck.", 'trig', 'intro-0'); S.voice = was; };
+    $('#ptest').onclick = () => { const was = S.voice; S.voice = true; say(CUTS.roots[0].t, 'pyth', 'roots-0'); S.voice = was; };
+    showAudioProgress();
+    $('#vtest').onclick = () => { const was = S.voice; S.voice = true; say(CUTS.intro[0].t, 'trig', 'intro-0'); S.voice = was; };
   }
 }
 
@@ -886,6 +886,7 @@ function runCut(id, title, done) {
     if (s.fx === 'trophy') sfx.fan(); if (s.fx === 'flash') tone(80, 0.5, 'sawtooth', 0.07, 0, -40);
     $('#dn').textContent = NAMES[s.w] || ''; $('#cnt').textContent = (i + 1) + '/' + steps.length; $('#next').innerHTML = i === steps.length - 1 ? 'Go! &#9654;' : 'Next &#9654;';
     full = s.t; shown = 0; dt.textContent = ''; dm.hidden = true; V.typing = true; say(s.t, s.w, id + '-' + i);
+    if (steps[i + 1]) prefetch(recPath(steps[i + 1].w, id + '-' + (i + 1)));
     if (typer) clearInterval(typer);
     typer = setInterval(() => { shown++; dt.textContent = full.slice(0, shown); if (shown % 2 === 0 && !speaking && full[shown - 1] !== ' ') sfx.blip(s.w); if (shown >= full.length) finish(); }, 26);
   };
@@ -905,15 +906,15 @@ function startPlay(i) {
     <div class="prompt" id="prompt"></div><div id="padbox" class="padbox" hidden></div><div class="answers" id="answers"></div>
     <div class="row" id="tools"><button class="btn ghost" id="hint">Hint</button><button class="btn ghost" id="read">Read it to me</button></div>
     <div class="coach" id="coach" hidden></div>`;
-  $('#hint').onclick = () => { if (G.lock) return; ac(); sfx.tap(); G.hinted = true; setBoard(G.q.hintDiagram || G.q.diagram); coach('Timeout! ' + G.q.hint); };
+  $('#hint').onclick = () => { if (G.lock) return; ac(); sfx.tap(); G.hinted = true; setBoard(G.q.hintDiagram || G.q.diagram); coach('Timeout! ' + G.q.hint, null, null, 0, 'react-timeout'); };
   $('#read').onclick = () => { ac(); speak($('#prompt').innerHTML.replace(/<li class="done">.*?<\/li>/g, ''), 'trig'); V.talkUntil = now() + 3; };
   if (!('speechSynthesis' in window)) $('#read').hidden = true;
   renderQ();
 }
-function coach(html, btn, fn, pts) {
+function coach(html, btn, fn, pts, key) {
   const el = $('#coach'); el.hidden = false; el.className = pts ? 'coach win' : 'coach';
   el.innerHTML = (pts ? `<div class="okbar">&#10003; Correct! +${pts} point${pts > 1 ? 's' : ''}</div>` : '') + `<div class="who">Big Trig</div><p>${html}</p>` + (btn ? `<button class="btn" id="go">${btn}</button>` : '');
-  V.talkUntil = now() + 1.6; speak(html, 'trig');
+  V.talkUntil = now() + 1.6; if (key && recordedMode()) say(html, 'trig', key); else speak(html, 'trig');
   if (btn) $('#go').onclick = () => { ac(); sfx.tap(); fn(); };
   later(() => { try { el.scrollIntoView({block:'nearest', behavior:RM ? 'auto' : 'smooth'}); } catch (e) {} }, 30);
 }
@@ -966,38 +967,53 @@ function answer(val) {
     if (ok) { G.home += pts; $('#hs').textContent = G.home;
       if (q.quick) return next();
       box_lock(); $('#tools').hidden = true;
-      coach(pick(['Swish!', 'Bucket!', 'Nothing but net!', "That's my Rookie!", 'Money!', 'Count it!']) + ' ' + q.solution, G.qi === G.qs.length - 1 ? 'Final buzzer &#9654;' : 'Next play &#9654;', next, pts);
+      const pk = Math.floor(Math.random() * PRAISE.length);
+      coach(PRAISE[pk] + ' ' + q.solution, G.qi === G.qs.length - 1 ? 'Final buzzer &#9654;' : 'Next play &#9654;', next, pts, 'react-praise-' + pk);
     } else { G.tries++; G.miss++; G.opp += 2; $('#os').textContent = G.opp; G.lock = false; setBoard(q.hintDiagram || q.diagram);
       if (q.kind === 'multi') { const bad = [...G.sel].filter(v => !q.answer.includes(v)); var extra = bad.length ? `<b>${bad.join(' and ')}</b> can't work. ` : 'You missed some that work. '; G.sel = new Set(); }
       else if (q.kind === 'pad') G.typed = ''; else G.wrong.add(val);
       if (G.tries >= 2) { G.revealed = true; if (q.kind === 'multi') G.sel = new Set(q.answer);
-        coach("Let's draw it up together. " + q.solution + (q.kind === 'pad' ? ' Now type it in.' : q.kind === 'multi' ? ' I picked them for you. Hit SHOOT.' : ' Now tap the right answer.')); }
-      else { G.hinted = true; coach('Blocked! ' + (extra || '') + q.hint); }
+        coach("Let's draw it up together. " + q.solution + (q.kind === 'pad' ? ' Now type it in.' : q.kind === 'multi' ? ' I picked them for you. Hit SHOOT.' : ' Now tap the right answer.'), null, null, 0, 'react-drawup'); }
+      else { G.hinted = true; coach('Blocked! ' + (extra || '') + q.hint, null, null, 0, 'react-blocked'); }
       drawAnswers();
     }
   }, RM ? 700 : 1450);
 }
+/* Big Trig's fixed lines outside the lessons (each one is recorded under audio/trig/<key>.mp3). */
+const LINES = {
+  'react-praise-0':'Swish!', 'react-praise-1':'Bucket!', 'react-praise-2':'Nothing but net!', 'react-praise-3':"That's my Rookie!",
+  'react-praise-4':'Money!', 'react-praise-5':'Count it!', 'react-timeout':'Timeout!', 'react-blocked':'Blocked!',
+  'react-drawup':"Let's draw it up together.",
+  'res-lose-1':"The Pancakes got us this time. No sweat! Even I miss free throws. Check the hints and run it back!",
+  'res-lose-2':"The No-Answers got us this time. No sweat! Even I miss free throws. Check the hints and run it back!",
+  'res-3':"A PERFECT game! Not one miss. You're making this look easy, Rookie!",
+  'res-2':"That's a WIN! Clean up a couple misses and you get all three stars.",
+  'res-1':"We got the W! Run it back and go for more stars.",
+  'end-0':"There IS an answer to the Pythagorean theorem. It's YOU! Now go back and grab the stars you missed!",
+  'end-1':"There IS an answer to the Pythagorean theorem. It's YOU! And a perfect season on top of it!"
+};
+const PRAISE = [0, 1, 2, 3, 4, 5].map(i => LINES['react-praise-' + i]);
 function box_lock() { $('#answers').querySelectorAll('button').forEach(b => { b.disabled = true; }); }
 function next() { G.qi++; if (G.qi >= G.qs.length) return finishLevel(); renderQ(); }
 function finishLevel() {
   clearAll(); const L = G.L, win = G.home > G.opp, stars = !win ? 0 : G.miss === 0 ? 3 : G.miss <= 2 ? 2 : 1, last = G.i === LEVELS.length - 1;
   if (win && stars > (S.stars[L.id] || 0)) { S.stars[L.id] = stars; save(); }
   V = {mode:'result', win, stars}; chrome(L.name, true); if (win) sfx.fan(); else sfx.bad();
-  const line = !win ? `The ${OPP[L.half]} got us this time. No sweat. Even I miss free throws. Check the hints and run it back!`
-    : stars === 3 ? 'A perfect game! Not one miss. You are making this look easy.' : stars === 2 ? 'That is a WIN! Clean up a couple of misses and you get all three stars.' : 'We got the win! Play it again and go for more stars.';
+  const lkey = !win ? 'res-lose-' + L.half : 'res-' + stars, line = LINES[lkey];
   panel.innerHTML = `<p class="final">Final score<br><b>Rookie ${G.home}</b> &middot; ${OPP[L.half]} ${G.opp}</p><div class="bigstars" aria-label="${stars} of 3 stars">${starStr(stars)}</div>
     <div class="coach"><div class="who">Big Trig</div><p>${line}</p></div>
     <div class="row"><button class="btn ghost" id="again">${win ? 'Play again' : 'Run it back'}</button>${win ? `<button class="btn" id="nx">${last ? 'Trophy time &#9654;' : 'Next game &#9654;'}</button>` : ''}</div>`;
-  speak(line, 'trig');
+  say(line, 'trig', lkey);
   $('#again').onclick = () => { ac(); startPlay(G.i); };
   if (win) $('#nx').onclick = () => { ac(); last ? runCut('ending', 'Champions', showEnd) : startLevel(G.i + 1); };
 }
 function showEnd() {
   clearAll(); V = {mode:'end'}; chrome('Champions', true); sfx.fan();
-  const total = LEVELS.reduce((s, L) => s + (S.stars[L.id] || 0), 0);
+  const total = LEVELS.reduce((s, L) => s + (S.stars[L.id] || 0), 0), ekey = total < LEVELS.length * 3 ? 'end-0' : 'end-1';
   panel.innerHTML = `<p class="final"><b>MVP</b><br>Most Valuable Pythagorean</p><div class="bigstars">${total}<span style="font-size:22px"> / ${LEVELS.length * 3} ★</span></div>
-    <div class="coach"><div class="who">Big Trig</div><p>There IS an answer to the Pythagorean theorem. It's you. ${total < LEVELS.length * 3 ? 'Now go back and grab the stars you missed!' : 'And a perfect season on top of it!'}</p></div>
+    <div class="coach"><div class="who">Big Trig</div><p>${LINES[ekey]}</p></div>
     <button class="btn big" id="back">Back to the schedule</button>`;
+  say(LINES[ekey], 'trig', ekey);
   $('#back').onclick = () => { ac(); showMap(); };
 }
 
@@ -1013,7 +1029,18 @@ window.__TO = { // debug hooks for testing
  LEVELS, CUTS, go:(m, a) => ({title:showTitle, map:showMap, level:startLevel, play:startPlay, end:showEnd, cut:(id) => runCut(id, 'Lesson', showMap)})[m](a), state:() => ({G, V})};
 const boot = () => { showTitle(); requestAnimationFrame(frame); };
 boot();
-if ('serviceWorker' in navigator && location.protocol === 'https:') { window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); }); }
+/* Offline: register the service worker, then download every voice clip in the background. */
+let AUDIO_PROGRESS = null;
+function showAudioProgress() { const el = $('#offline'); if (!el) return; const p = AUDIO_PROGRESS;
+  el.textContent = !p ? '' : p.done >= p.total ? `All ${p.total} voice clips are saved for offline play.` : `Saving voice clips for offline play: ${p.done} of ${p.total}.`; }
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'audio-progress') { AUDIO_PROGRESS = e.data.progress; showAudioProgress(); } });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(reg => {
+      setTimeout(() => { if (recordedMode() && reg.active) reg.active.postMessage({type: 'cache-audio'}); }, 3000);
+    }).catch(() => {});
+  });
+}
 })();
 </script>
 </body>

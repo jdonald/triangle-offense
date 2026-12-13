@@ -1,6 +1,6 @@
 {
   "name": "Triangle Offense",
-  "short_name": "Tri Offense",
+  "short_name": "Triangle Offense",
   "description": "A 16-bit basketball math game: the triangle inequality and the Pythagorean theorem.",
   "id": "./",
   "start_url": "./",
