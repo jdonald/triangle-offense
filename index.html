@@ -155,6 +155,15 @@ button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:3px so
 
 </head>
 <body>
+<script>
+/* If the game fails to start, show why instead of a blank screen. */
+window.addEventListener('error', function (e) {
+  var p = document.getElementById('panel'); if (!p || p.childElementCount) return;
+  p.innerHTML = '<p class="lede">Triangle Offense could not start on this browser.</p><p class="fine">' +
+    String(e.message || e.error || 'Unknown error').replace(/</g, '&lt;') + (e.lineno ? ' (line ' + e.lineno + ')' : '') +
+    '</p><p class="fine">Try reloading. If it keeps happening, send a screenshot of this message.</p>';
+});
+</script>
 <div id="app">
   <header class="bar">
     <button id="home" class="chip" hidden>&#9664; Schedule</button>

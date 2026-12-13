@@ -4,7 +4,7 @@
 //   plays, and the page asks for the full set to be downloaded in the background once
 //   the game is running, so an installed app plays offline with every voice.
 //   audio/manifest.json lists each clip with a signature, so re-recorded lines are re-fetched.
-const CACHE = 'triangle-offense-v5';
+const CACHE = 'triangle-offense-v6';
 const AUDIO_CACHE = 'triangle-offense-audio';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
@@ -14,7 +14,8 @@ const FILES = [
 const SIGS = 'audio-signatures.json'; // our record of which signature each cached clip has
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' skips the browser's HTTP cache, which GitHub Pages lets hold files for 10 minutes.
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== AUDIO_CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -68,10 +69,23 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
-  // App shell: serve from cache, refresh in the background.
+  // The page itself: network first so updates show right away; the saved copy when offline.
+  if (e.request.mode === 'navigate') {
+    e.respondWith(caches.open(CACHE).then(async c => {
+      try {
+        const r = await Promise.race([fetch(e.request, {cache: 'no-cache'}), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 4000))]);
+        if (r && r.ok) { c.put('index.html', r.clone()); return r; }
+        throw new Error('bad response');
+      } catch (err) {
+        return (await c.match('index.html')) || (await c.match('./')) || Response.error();
+      }
+    }));
+    return;
+  }
+  // Fonts and icons: serve from cache, refresh in the background.
   e.respondWith(caches.open(CACHE).then(async c => {
     const hit = await c.match(e.request, {ignoreSearch: true});
-    const net = fetch(e.request).then(r => { if (r && r.ok) c.put(e.request, r.clone()); return r; }).catch(() => hit);
+    const net = fetch(e.request).then(r => { if (r && r.ok) c.put(e.request, r.clone()); return r; }).catch(() => hit || Response.error());
     return hit || net;
   }));
 });
