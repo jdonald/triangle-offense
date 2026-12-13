@@ -213,7 +213,30 @@ function sayable(h) {
   return h.replace(/<[^>]+>/g, ' ').replace(/=\s*\?/g, ' equals what').replace(/√\s*(\d+)/g, 'the square root of $1').replace(/(\d)²/g, '$1 squared')
     .replace(/×/g, ' times ').replace(/−/g, ' minus ').replace(/\+/g, ' plus ').replace(/=/g, ' equals ').replace(/(\d)-(?=\d)/g, '$1, ').replace(/\s+/g, ' ').trim();
 }
-function hush() { speaking = false; try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {} }
+/* Recorded narration (Microsoft neural voices via edge-tts). Lines without a recording fall back to device speech. */
+const REC_TRIG = [['guy', 'Guy'], ['roger', 'Roger'], ['andrew', 'Andrew'], ['christopher', 'Christopher']];
+const RECORDED = {trig:{'intro-0':1}, pyth:{'roots-0':1}};
+let clip = null;
+function recPath(who, key) {
+  if (!key || !RECORDED[who] || !RECORDED[who][key]) return null;
+  if (who === 'trig') { const tv = S.trigVoice || 'rec:guy'; if (!tv.startsWith('rec:')) return null; return `audio/trig-${tv.slice(4)}-${key}.mp3`; }
+  return `audio/${who}-${key}.mp3`;
+}
+function say(text, who, key) {
+  const path = recPath(who, key);
+  if (path && S.voice) {
+    hush();
+    try {
+      clip = clip || new Audio();
+      clip.src = (window.AUDIO_DATA && window.AUDIO_DATA[path]) || path;
+      speaking = true; clip.onended = () => { speaking = false; }; clip.onerror = () => { speaking = false; };
+      const pr = clip.play(); if (pr && pr.catch) pr.catch(() => { speaking = false; speak(text, who); });
+      return;
+    } catch (e) {}
+  }
+  speak(text, who);
+}
+function hush() { speaking = false; try { if (clip) clip.pause(); } catch (e) {} try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {} }
 /* Voices: the browser can only use voices installed on the device, so rank them.
    Neural/enhanced/premium voices sound human; the old Eloquence and novelty voices sound robotic. */
 const ROBOT = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|grandpa|grandma|eddy|flo|reed|rocko|sandy|shelley|junior|ralph|kathy|princess|deranged|hysterical|pipe organ)\b/i;
@@ -822,9 +845,9 @@ function showMap() {
   panel.innerHTML = `<h2 class="h">First half: the triangle rule</h2><ol class="sched">${LEVELS.map((L, i) => L.half === 1 ? row(L, i) : '').join('')}</ol>
     <h2 class="h">Second half: Pythagoras</h2><ol class="sched">${LEVELS.map((L, i) => L.half === 2 ? row(L, i) : '').join('')}</ol>
     ${'speechSynthesis' in window ? `<div class="vbox"><label for="vsel">Big Trig's voice (for grown-ups)</label>
-      <select id="vsel"><option value="">Best voice on this device</option></select>
+      <select id="vsel"></select>
       <div class="row"><button class="btn ghost" id="vtest">Hear it</button></div>
-      <span class="fine">More natural voices can be downloaded on iPhone in Settings, Accessibility, Spoken Content, Voices, English.</span></div>` : ''}
+      <span class="fine">Only the first lesson line is recorded so far. Other lines use the device voice. More natural device voices can be downloaded on iPhone in Settings, Accessibility, Spoken Content, Voices, English.</span></div>` : ''}
     <label class="unlock"><input type="checkbox" id="all" ${S.all ? 'checked' : ''}> Unlock every game (for grown-ups)</label>`;
   panel.scrollTop = 0;
   panel.querySelectorAll('.game').forEach(b => b.onclick = () => { ac(); sfx.tap(); startLevel(+b.dataset.i); });
@@ -832,12 +855,13 @@ function showMap() {
   const vsel = $('#vsel');
   if (vsel) {
     const fill = () => { loadVoices(); const cur = S.trigVoice || '';
-      vsel.innerHTML = '<option value="">Best voice on this device</option>' + VOICES.slice().sort((a, b) => quality(b) - quality(a) || a.name.localeCompare(b.name))
+      vsel.innerHTML = '<optgroup label="Recorded voices (trial)">' + REC_TRIG.map(([k, n]) => `<option value="rec:${k}">${n} (recorded)</option>`).join('') + '</optgroup>'
+        + '<optgroup label="Device voices"><option value="dev:">Best voice on this device</option>' + VOICES.slice().sort((a, b) => quality(b) - quality(a) || a.name.localeCompare(b.name))
         .filter(v => quality(v) > -50).map(v => `<option value="${v.voiceURI.replace(/"/g, '&quot;')}">${v.name.replace(/</g, '&lt;')} (${v.lang})</option>`).join('');
-      vsel.value = cur; if (vsel.value !== cur) vsel.value = ''; };
+      vsel.value = cur || 'rec:guy'; if (!vsel.value) vsel.value = 'rec:guy'; };
     fill(); try { speechSynthesis.addEventListener('voiceschanged', fill, {once:true}); } catch (e) {}
     vsel.onchange = () => { S.trigVoice = vsel.value; save(); };
-    $('#vtest').onclick = () => { const was = S.voice; S.voice = true; speak("Yo, Rookie! Let's run the TRIANGLE OFFENSE. You got this!", 'trig'); S.voice = was; };
+    $('#vtest').onclick = () => { const was = S.voice; S.voice = true; say("Yo, Rookie! Up here. No, HIGHER. Hang on, let me duck.", 'trig', 'intro-0'); S.voice = was; };
   }
 }
 
@@ -857,7 +881,7 @@ function runCut(id, title, done) {
     V.fx = s.fx || ''; V.who = s.w; if (s.w === 'trig' || s.w === 'pyth') V.lead = s.w; V.st = now();
     if (s.fx === 'trophy') sfx.fan(); if (s.fx === 'flash') tone(80, 0.5, 'sawtooth', 0.07, 0, -40);
     $('#dn').textContent = NAMES[s.w] || ''; $('#cnt').textContent = (i + 1) + '/' + steps.length; $('#next').innerHTML = i === steps.length - 1 ? 'Go! &#9654;' : 'Next &#9654;';
-    full = s.t; shown = 0; dt.textContent = ''; dm.hidden = true; V.typing = true; speak(s.t, s.w);
+    full = s.t; shown = 0; dt.textContent = ''; dm.hidden = true; V.typing = true; say(s.t, s.w, id + '-' + i);
     if (typer) clearInterval(typer);
     typer = setInterval(() => { shown++; dt.textContent = full.slice(0, shown); if (shown % 2 === 0 && !speaking && full[shown - 1] !== ' ') sfx.blip(s.w); if (shown >= full.length) finish(); }, 26);
   };
