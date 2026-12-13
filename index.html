@@ -214,12 +214,14 @@ function sayable(h) {
     .replace(/×/g, ' times ').replace(/−/g, ' minus ').replace(/\+/g, ' plus ').replace(/=/g, ' equals ').replace(/(\d)-(?=\d)/g, '$1, ').replace(/\s+/g, ' ').trim();
 }
 /* Recorded narration (Microsoft neural voices via edge-tts). Lines without a recording fall back to device speech. */
-const REC_TRIG = [['guy', 'Guy'], ['roger', 'Roger'], ['andrew', 'Andrew'], ['christopher', 'Christopher']];
+const REC_TRIG = [['andrew', 'Andrew (US)'], ['brian', 'Brian (US)'], ['william', 'William (Australia)']];
+const REC_PYTH = [['nestoras', 'Nestoras (Greek)'], ['giuseppe', 'Giuseppe (Italian)']];
 const RECORDED = {trig:{'intro-0':1}, pyth:{'roots-0':1}};
 let clip = null;
 function recPath(who, key) {
   if (!key || !RECORDED[who] || !RECORDED[who][key]) return null;
-  if (who === 'trig') { const tv = S.trigVoice || 'rec:guy'; if (!tv.startsWith('rec:')) return null; return `audio/trig-${tv.slice(4)}-${key}.mp3`; }
+  if (who === 'trig') { const tv = (S.trigVoice && !/^rec:(guy|roger|christopher)$/.test(S.trigVoice)) ? S.trigVoice : 'rec:andrew'; if (!tv.startsWith('rec:')) return null; return `audio/trig-${tv.slice(4)}-${key}.mp3`; }
+  if (who === 'pyth') { const pv = REC_PYTH.some(([k]) => k === S.pythVoice) ? S.pythVoice : 'nestoras'; return `audio/pyth-${pv}-${key}.mp3`; }
   return `audio/${who}-${key}.mp3`;
 }
 function say(text, who, key) {
@@ -847,6 +849,9 @@ function showMap() {
     ${'speechSynthesis' in window ? `<div class="vbox"><label for="vsel">Big Trig's voice (for grown-ups)</label>
       <select id="vsel"></select>
       <div class="row"><button class="btn ghost" id="vtest">Hear it</button></div>
+      <label for="psel">Pythagoras' voice</label>
+      <select id="psel">${REC_PYTH.map(([k, n]) => `<option value="${k}">${n} (recorded)</option>`).join('')}</select>
+      <div class="row"><button class="btn ghost" id="ptest">Hear him</button></div>
       <span class="fine">Only the first lesson line is recorded so far. Other lines use the device voice. More natural device voices can be downloaded on iPhone in Settings, Accessibility, Spoken Content, Voices, English.</span></div>` : ''}
     <label class="unlock"><input type="checkbox" id="all" ${S.all ? 'checked' : ''}> Unlock every game (for grown-ups)</label>`;
   panel.scrollTop = 0;
@@ -858,9 +863,12 @@ function showMap() {
       vsel.innerHTML = '<optgroup label="Recorded voices (trial)">' + REC_TRIG.map(([k, n]) => `<option value="rec:${k}">${n} (recorded)</option>`).join('') + '</optgroup>'
         + '<optgroup label="Device voices"><option value="dev:">Best voice on this device</option>' + VOICES.slice().sort((a, b) => quality(b) - quality(a) || a.name.localeCompare(b.name))
         .filter(v => quality(v) > -50).map(v => `<option value="${v.voiceURI.replace(/"/g, '&quot;')}">${v.name.replace(/</g, '&lt;')} (${v.lang})</option>`).join('');
-      vsel.value = cur || 'rec:guy'; if (!vsel.value) vsel.value = 'rec:guy'; };
+      vsel.value = cur || 'rec:andrew'; if (!vsel.value) vsel.value = 'rec:andrew'; };
     fill(); try { speechSynthesis.addEventListener('voiceschanged', fill, {once:true}); } catch (e) {}
     vsel.onchange = () => { S.trigVoice = vsel.value; save(); };
+    const psel = $('#psel'); psel.value = REC_PYTH.some(([k]) => k === S.pythVoice) ? S.pythVoice : 'nestoras';
+    psel.onchange = () => { S.pythVoice = psel.value; save(); };
+    $('#ptest').onclick = () => { const was = S.voice; S.voice = true; say('Now go backwards. I give you the square. You find the number that made it.', 'pyth', 'roots-0'); S.voice = was; };
     $('#vtest').onclick = () => { const was = S.voice; S.voice = true; say("Yo, Rookie! Up here. No, HIGHER. Hang on, let me duck.", 'trig', 'intro-0'); S.voice = was; };
   }
 }
